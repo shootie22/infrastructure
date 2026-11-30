@@ -40,6 +40,19 @@ data:
     bruteForceProtected: true
     permanentLockout: false
     failureFactor: 10
+    # An EC P-256 signing key next to Keycloak's own RSA one
+    # (plan-crypto-sweep.md, Phase 2). Only published for now: tokens are
+    # still signed RS256 until defaultSignatureAlgorithm says ES256.
+    components:
+      org.keycloak.keys.KeyProvider:
+        - name: ecdsa-generated-p256
+          providerId: ecdsa-generated
+          subComponents: {}
+          config:
+            ecdsaEllipticCurveKey: ["P-256"]
+            priority: ["100"]
+            enabled: ["true"]
+            active: ["true"]
   # Admin tools only I use: Grafana, Hub, Legacy. Access by a role per app.
   network-admin.yaml: |
     realm: network-admin
@@ -136,6 +149,10 @@ data:
         webOrigins: ["https://cubitrix-reports.yeetus.net"]
         attributes:
           pkce.code.challenge.method: S256
+          # Tokens stay RS256 when the realm moves to ES256: GlitchTip's allauth only verifies RSA-signed ID tokens
+          # (plan-crypto-sweep.md, Phase 2).
+          id.token.signed.response.alg: RS256
+          access.token.signed.response.alg: RS256
       # kubernetes/services/legacy: oauth2-proxy in front of legacy.yeetus.net.
       # The secret is in legacy-client.sops.yaml and, same value, in
       # legacy/secret.sops.yaml; scripts/create-legacy-oauth2-secret.sh makes
@@ -172,6 +189,19 @@ data:
         enabled: true
         clientRoles:
           realm-management: [view-users, manage-users]
+    # An EC P-256 signing key next to Keycloak's own RSA one
+    # (plan-crypto-sweep.md, Phase 2). Only published for now: tokens are
+    # still signed RS256 until defaultSignatureAlgorithm says ES256.
+    components:
+      org.keycloak.keys.KeyProvider:
+        - name: ecdsa-generated-p256
+          providerId: ecdsa-generated
+          subComponents: {}
+          config:
+            ecdsaEllipticCurveKey: ["P-256"]
+            priority: ["100"]
+            enabled: ["true"]
+            active: ["true"]
   # Everyone else (friends, family, my everyday account) and the services
   # they use. Access by a group per app.
   network-yeetus.yaml: |
@@ -319,6 +349,10 @@ data:
         webOrigins: ["https://books.yeetus.net"]
         attributes:
           pkce.code.challenge.method: S256
+          # Tokens stay RS256 when the realm moves to ES256: until its Signing Algorithm setting says ES256
+          # (plan-crypto-sweep.md, Phase 2).
+          id.token.signed.response.alg: RS256
+          access.token.signed.response.alg: RS256
           post.logout.redirect.uris: "https://books.yeetus.net/*"
         authenticationFlowBindingOverrides:
           browser: gate audiobookshelf
@@ -389,6 +423,10 @@ data:
         webOrigins: ["https://account.yeetus.net"]
         attributes:
           pkce.code.challenge.method: S256
+          # Tokens stay RS256 when the realm moves to ES256: until MAS sets id_token_signed_response_alg: ES256
+          # (plan-crypto-sweep.md, Phase 2).
+          id.token.signed.response.alg: RS256
+          access.token.signed.response.alg: RS256
         authenticationFlowBindingOverrides:
           browser: gate matrix
       # Gitea (git.yeetus.net, #61). Its side is the `keycloak` login source,
@@ -1008,3 +1046,16 @@ data:
           maec: [access, admin]
       - name: calendar
         attributes: {description: [Baïkal, with app passwords]}
+    # An EC P-256 signing key next to Keycloak's own RSA one
+    # (plan-crypto-sweep.md, Phase 2). Only published for now: tokens are
+    # still signed RS256 until defaultSignatureAlgorithm says ES256.
+    components:
+      org.keycloak.keys.KeyProvider:
+        - name: ecdsa-generated-p256
+          providerId: ecdsa-generated
+          subComponents: {}
+          config:
+            ecdsaEllipticCurveKey: ["P-256"]
+            priority: ["100"]
+            enabled: ["true"]
+            active: ["true"]
