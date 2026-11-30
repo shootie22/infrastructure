@@ -100,6 +100,25 @@ spec:
       ports:
         - {protocol: TCP, port: 3000}
 ---
+# cert-manager's HTTP-01 solver for mon.yeetus.net and mon.radunenu.com:
+# Traefik passes the Let's Encrypt challenge to a temporary pod here. Without
+# this, renewals fail with a 502 (seen 2026-11-30).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: acme-solver-from-traefik
+  namespace: monitoring
+spec:
+  podSelector:
+    matchLabels: {acme.cert-manager.io/http01-solver: "true"}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: kube-system}}
+          podSelector: {matchLabels: {app.kubernetes.io/name: traefik}}
+      ports:
+        - {protocol: TCP, port: 8089}
+---
 # Grafana's database: the CloudNativePG operator (instance status, port 8000,
 # and Postgres).
 apiVersion: networking.k8s.io/v1
