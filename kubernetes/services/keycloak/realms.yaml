@@ -149,6 +149,10 @@ data:
         webOrigins: ["https://cubitrix-reports.yeetus.net"]
         attributes:
           pkce.code.challenge.method: S256
+          # Tokens stay RS256 when the realm moves to ES256: GlitchTip's allauth only verifies RSA-signed ID tokens
+          # (plan-crypto-sweep.md, Phase 2).
+          id.token.signed.response.alg: RS256
+          access.token.signed.response.alg: RS256
       # kubernetes/services/legacy: oauth2-proxy in front of legacy.yeetus.net.
       # The secret is in legacy-client.sops.yaml and, same value, in
       # legacy/secret.sops.yaml; scripts/create-legacy-oauth2-secret.sh makes
@@ -345,6 +349,10 @@ data:
         webOrigins: ["https://books.yeetus.net"]
         attributes:
           pkce.code.challenge.method: S256
+          # Tokens stay RS256 when the realm moves to ES256: until its Signing Algorithm setting says ES256
+          # (plan-crypto-sweep.md, Phase 2).
+          id.token.signed.response.alg: RS256
+          access.token.signed.response.alg: RS256
           post.logout.redirect.uris: "https://books.yeetus.net/*"
         authenticationFlowBindingOverrides:
           browser: gate audiobookshelf
@@ -415,6 +423,10 @@ data:
         webOrigins: ["https://account.yeetus.net"]
         attributes:
           pkce.code.challenge.method: S256
+          # Tokens stay RS256 when the realm moves to ES256: until MAS sets id_token_signed_response_alg: ES256
+          # (plan-crypto-sweep.md, Phase 2).
+          id.token.signed.response.alg: RS256
+          access.token.signed.response.alg: RS256
         authenticationFlowBindingOverrides:
           browser: gate matrix
       # Gitea (git.yeetus.net, #61). Its side is the `keycloak` login source,
