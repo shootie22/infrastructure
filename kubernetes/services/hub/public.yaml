@@ -144,6 +144,10 @@ spec:
   issuerRef:
     name: letsencrypt-prod
     kind: ClusterIssuer
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+    rotationPolicy: Always
 ---
 # Only /api on the internet; Hub itself stays on the tailnet.
 apiVersion: networking.k8s.io/v1

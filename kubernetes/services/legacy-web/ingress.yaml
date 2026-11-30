@@ -5,6 +5,9 @@ metadata:
   namespace: legacy-web
   annotations:
     cert-manager.io/cluster-issuer: letsencrypt-prod
+    cert-manager.io/private-key-algorithm: ECDSA
+    cert-manager.io/private-key-size: "256"
+    cert-manager.io/private-key-rotation-policy: Always
 spec:
   ingressClassName: traefik
   tls:
@@ -39,6 +42,9 @@ metadata:
   namespace: legacy-web
   annotations:
     cert-manager.io/cluster-issuer: letsencrypt-prod
+    cert-manager.io/private-key-algorithm: ECDSA
+    cert-manager.io/private-key-size: "256"
+    cert-manager.io/private-key-rotation-policy: Always
 spec:
   ingressClassName: traefik
   tls:
@@ -69,6 +75,9 @@ metadata:
   namespace: legacy-web
   annotations:
     cert-manager.io/cluster-issuer: letsencrypt-prod
+    cert-manager.io/private-key-algorithm: ECDSA
+    cert-manager.io/private-key-size: "256"
+    cert-manager.io/private-key-rotation-policy: Always
 spec:
   ingressClassName: traefik
   tls:
@@ -135,6 +144,9 @@ metadata:
   namespace: legacy-web
   annotations:
     cert-manager.io/cluster-issuer: letsencrypt-prod
+    cert-manager.io/private-key-algorithm: ECDSA
+    cert-manager.io/private-key-size: "256"
+    cert-manager.io/private-key-rotation-policy: Always
     traefik.ingress.kubernetes.io/router.middlewares: legacy-web-cats-headers@kubernetescrd
 spec:
   ingressClassName: traefik

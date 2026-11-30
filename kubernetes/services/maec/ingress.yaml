@@ -38,6 +38,9 @@ metadata:
   namespace: maec
   annotations:
     cert-manager.io/cluster-issuer: letsencrypt-prod
+    cert-manager.io/private-key-algorithm: ECDSA
+    cert-manager.io/private-key-size: "256"
+    cert-manager.io/private-key-rotation-policy: Always
     traefik.ingress.kubernetes.io/router.middlewares: maec-strip-identity@kubernetescrd,maec-login@kubernetescrd
     gethomepage.dev/enabled: "true"
     gethomepage.dev/external: "true"

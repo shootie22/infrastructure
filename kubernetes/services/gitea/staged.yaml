@@ -176,6 +176,7 @@ spec:
   secretName: git-radunenu-com-tls
   dnsNames: [git.radunenu.com, git.yeetus.net]
   issuerRef: {name: letsencrypt-prod, kind: ClusterIssuer}
+  privateKey: {algorithm: ECDSA, size: 256, rotationPolicy: Always}
 ---
 apiVersion: networking.k8s.io/v1
 kind: Ingress

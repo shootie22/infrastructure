@@ -38,6 +38,9 @@ metadata:
   namespace: games-inbox
   annotations:
     cert-manager.io/cluster-issuer: letsencrypt-prod
+    cert-manager.io/private-key-algorithm: ECDSA
+    cert-manager.io/private-key-size: "256"
+    cert-manager.io/private-key-rotation-policy: Always
     traefik.ingress.kubernetes.io/router.middlewares: games-inbox-strip-identity@kubernetescrd,games-inbox-login@kubernetescrd
 spec:
   ingressClassName: traefik
