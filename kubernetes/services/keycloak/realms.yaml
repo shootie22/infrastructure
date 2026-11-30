@@ -40,6 +40,19 @@ data:
     bruteForceProtected: true
     permanentLockout: false
     failureFactor: 10
+    # An EC P-256 signing key next to Keycloak's own RSA one
+    # (plan-crypto-sweep.md, Phase 2). Only published for now: tokens are
+    # still signed RS256 until defaultSignatureAlgorithm says ES256.
+    components:
+      org.keycloak.keys.KeyProvider:
+        - name: ecdsa-generated-p256
+          providerId: ecdsa-generated
+          subComponents: {}
+          config:
+            ecdsaEllipticCurveKey: ["P-256"]
+            priority: ["100"]
+            enabled: ["true"]
+            active: ["true"]
   # Admin tools only I use: Grafana, Hub, Legacy. Access by a role per app.
   network-admin.yaml: |
     realm: network-admin
@@ -172,6 +185,19 @@ data:
         enabled: true
         clientRoles:
           realm-management: [view-users, manage-users]
+    # An EC P-256 signing key next to Keycloak's own RSA one
+    # (plan-crypto-sweep.md, Phase 2). Only published for now: tokens are
+    # still signed RS256 until defaultSignatureAlgorithm says ES256.
+    components:
+      org.keycloak.keys.KeyProvider:
+        - name: ecdsa-generated-p256
+          providerId: ecdsa-generated
+          subComponents: {}
+          config:
+            ecdsaEllipticCurveKey: ["P-256"]
+            priority: ["100"]
+            enabled: ["true"]
+            active: ["true"]
   # Everyone else (friends, family, my everyday account) and the services
   # they use. Access by a group per app.
   network-yeetus.yaml: |
@@ -1008,3 +1034,16 @@ data:
           maec: [access, admin]
       - name: calendar
         attributes: {description: [Baïkal, with app passwords]}
+    # An EC P-256 signing key next to Keycloak's own RSA one
+    # (plan-crypto-sweep.md, Phase 2). Only published for now: tokens are
+    # still signed RS256 until defaultSignatureAlgorithm says ES256.
+    components:
+      org.keycloak.keys.KeyProvider:
+        - name: ecdsa-generated-p256
+          providerId: ecdsa-generated
+          subComponents: {}
+          config:
+            ecdsaEllipticCurveKey: ["P-256"]
+            priority: ["100"]
+            enabled: ["true"]
+            active: ["true"]
