@@ -1,5 +1,7 @@
 # steamhappy: Matrix bot (@steamhappy:nuke.zip) answering with Ollama.
 # Source and image: git.radunenu.com/radu/steamhappy.
+# rc7 is the amd64 image only: its arm64 build was evicted for memory on mixi
+# twice, and the bot only runs on fuji and the thinkcentre, both amd64.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -38,7 +40,7 @@ spec:
         # First start only: restore the session the bot had on the Mac (already
         # verified), so it needs no new device verification. Never overwrites.
         - name: restore-session
-          image: git.radunenu.com/radu/steamhappy:v1.2.0-rc6@sha256:df03d294d29b211f2ddccafa0d9b3f5e90c15b1cfd79aca40ccd45a098741073
+          image: git.radunenu.com/radu/steamhappy:v1.2.0-rc7-amd64@sha256:a764bd513b9d4fd45c464463cc79d0c49c844cdd5da7278790baed878460f5bb
           command:
             - sh
             - -c
@@ -60,7 +62,7 @@ spec:
               readOnly: true
       containers:
         - name: steamhappy
-          image: git.radunenu.com/radu/steamhappy:v1.2.0-rc6@sha256:df03d294d29b211f2ddccafa0d9b3f5e90c15b1cfd79aca40ccd45a098741073
+          image: git.radunenu.com/radu/steamhappy:v1.2.0-rc7-amd64@sha256:a764bd513b9d4fd45c464463cc79d0c49c844cdd5da7278790baed878460f5bb
           env:
             # Python buffers stdout without a terminal: logs would never show.
             - name: PYTHONUNBUFFERED
