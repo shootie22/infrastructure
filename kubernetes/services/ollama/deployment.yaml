@@ -31,8 +31,14 @@ spec:
           # Vulkan backend on libkrun-patched Mesa (stock Mesa crashes the VM).
           image: git.radunenu.com/radu/ollama-vulkan:v0.40.14-1@sha256:869ba7b4bf286e3b36ed438a240d45e19d4ee2a1a491e9cd0339b3351d688327
           env:
-            # The VM has 13 GiB: keep one model resident and serve one request
-            # at a time rather than risk memory pressure on the node.
+            # The VM has 7.8 GiB (4.8 allocatable): keep one model resident and
+            # serve one request at a time rather than risk memory pressure on
+            # the node. The model and its context live in GPU memory on the
+            # Mac, outside the VM; what Ollama itself holds here (mostly
+            # llama-server's prompt cache, capped at about one context) peaked
+            # at 3.7 GiB. Its 1Gi request stays: what it really uses doesn't
+            # fit next to minima's other requests, so it's evicted first when
+            # the node runs short (11-17 to 11-19).
             - name: OLLAMA_MAX_LOADED_MODELS
               value: "1"
             - name: OLLAMA_NUM_PARALLEL
