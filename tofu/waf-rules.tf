@@ -12,6 +12,17 @@ locals {
   gitea_zones = toset(["yeetus.net", "radunenu.com"])
 }
 
+# The rulesets made in the dashboard, one per zone.
+import {
+  to = cloudflare_ruleset.waf_custom["yeetus.net"]
+  id = "zones/50d92439a525c2ba9d25b5c8f673d195/0424c446704f43578263d5dacb301895"
+}
+
+import {
+  to = cloudflare_ruleset.waf_custom["radunenu.com"]
+  id = "zones/96f437f9336f69441170543832a79db0/c19fc14e0e76460cb99749646c50c57a"
+}
+
 resource "cloudflare_ruleset" "waf_custom" {
   for_each = local.gitea_zones
 
