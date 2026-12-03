@@ -86,6 +86,12 @@ spec:
             # ALLOWED_DOMAINS), not from the local network: an import from an
             # internal address would let any user read internal services (SSRF).
             - {name: GITEA__migrations__ALLOW_LOCALNETWORKS, value: "false"}
+            # Gitea's own OAuth tokens (tea's login) are signed with HMAC
+            # (JWT_SECRET) instead of RSA: Gitea is the only one that checks
+            # them (nothing uses Gitea as an OIDC provider), and a shared-secret
+            # signature has no public key to break (plan-crypto-sweep B2).
+            # Changing it logs tea out once.
+            - {name: GITEA__oauth2__JWT_SIGNING_ALGORITHM, value: HS256}
             - {name: GITEA__oauth2_client__ENABLE_AUTO_REGISTRATION, value: "true"}
             - {name: GITEA__oauth2_client__ACCOUNT_LINKING, value: auto}
             - {name: GITEA__oauth2_client__USERNAME, value: preferred_username}
