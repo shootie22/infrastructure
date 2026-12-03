@@ -17,7 +17,7 @@ spec:
     metadata:
       labels: {app: gitea}
       # Bump to restart Gitea (e.g. after its folder's mounts change).
-      annotations: {restart: "1"}
+      annotations: {restart: "2"}
     spec:
       priorityClassName: platform-critical
       automountServiceAccountToken: false
@@ -56,7 +56,8 @@ spec:
             - {name: GITEA__server__ROOT_URL, value: "https://git.yeetus.net/"}
             - {name: GITEA__server__SSH_PORT, value: "2022"}
             # The image's sshd makes and offers an RSA host key too; this
-            # include (gitea-sshd below) offers only Ed25519 and ECDSA.
+            # include (gitea-sshd below) offers only Ed25519 and ECDSA, and
+            # allows only post-quantum key exchange.
             - {name: SSH_INCLUDE_FILE, value: /etc/ssh/gitea-host-keys.conf}
             # LFS objects over the SSH connection too (git-lfs-transfer), so
             # they skip Cloudflare's 100 MB upload limit. Over HTTPS they
@@ -164,6 +165,9 @@ metadata:
 data:
   gitea-host-keys.conf: |
     HostKeyAlgorithms ssh-ed25519,ecdsa-sha2-nistp256
+    # Post-quantum key exchange only, like the hosts (dotfiles
+    # modules/nixos/ssh-pq.nix). OpenSSH 8.5+ clients have sntrup761.
+    KexAlgorithms mlkem768x25519-sha256,sntrup761x25519-sha512,sntrup761x25519-sha512@openssh.com
 ---
 apiVersion: v1
 kind: Service
