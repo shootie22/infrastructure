@@ -13,7 +13,7 @@ spec:
     kind: ClusterIssuer
   privateKey:
     algorithm: ECDSA
-    size: 256
+    size: 384
     rotationPolicy: Always
 ---
 # Calendar app passwords (#233). The DAV endpoints only take requests that

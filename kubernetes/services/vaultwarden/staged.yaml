@@ -95,7 +95,7 @@ spec:
   secretName: vw-yeetus-net-tls
   dnsNames: [vw.yeetus.net]
   issuerRef: {name: letsencrypt-prod, kind: ClusterIssuer}
-  privateKey: {algorithm: ECDSA, size: 256, rotationPolicy: Always}
+  privateKey: {algorithm: ECDSA, size: 384, rotationPolicy: Always}
 ---
 apiVersion: networking.k8s.io/v1
 kind: Ingress
