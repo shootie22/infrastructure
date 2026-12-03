@@ -40,9 +40,10 @@ data:
     bruteForceProtected: true
     permanentLockout: false
     failureFactor: 10
-    # An EC P-256 signing key next to Keycloak's own RSA one
-    # (plan-crypto-sweep.md, Phase 2). Only published for now: tokens are
-    # still signed RS256 until defaultSignatureAlgorithm says ES256.
+    # An EC P-256 signing key, added 2026-11-30, switched off 2026-12-03:
+    # P-256 may be weaker than thought (plan-crypto-sweep.md, K1), and apps
+    # that trust any published key would accept tokens signed with it.
+    # config-cli never deletes keys, so it stays here, disabled.
     components:
       org.keycloak.keys.KeyProvider:
         - name: ecdsa-generated-p256
@@ -51,8 +52,8 @@ data:
           config:
             ecdsaEllipticCurveKey: ["P-256"]
             priority: ["100"]
-            enabled: ["true"]
-            active: ["true"]
+            enabled: ["false"]
+            active: ["false"]
   # Admin tools only I use: Grafana, Hub, Legacy. Access by a role per app.
   network-admin.yaml: |
     realm: network-admin
@@ -189,9 +190,10 @@ data:
         enabled: true
         clientRoles:
           realm-management: [view-users, manage-users]
-    # An EC P-256 signing key next to Keycloak's own RSA one
-    # (plan-crypto-sweep.md, Phase 2). Only published for now: tokens are
-    # still signed RS256 until defaultSignatureAlgorithm says ES256.
+    # An EC P-256 signing key, added 2026-11-30, switched off 2026-12-03:
+    # P-256 may be weaker than thought (plan-crypto-sweep.md, K1), and apps
+    # that trust any published key would accept tokens signed with it.
+    # config-cli never deletes keys, so it stays here, disabled.
     components:
       org.keycloak.keys.KeyProvider:
         - name: ecdsa-generated-p256
@@ -200,8 +202,8 @@ data:
           config:
             ecdsaEllipticCurveKey: ["P-256"]
             priority: ["100"]
-            enabled: ["true"]
-            active: ["true"]
+            enabled: ["false"]
+            active: ["false"]
   # Everyone else (friends, family, my everyday account) and the services
   # they use. Access by a group per app.
   network-yeetus.yaml: |
@@ -1046,9 +1048,10 @@ data:
           maec: [access, admin]
       - name: calendar
         attributes: {description: [Baïkal, with app passwords]}
-    # An EC P-256 signing key next to Keycloak's own RSA one
-    # (plan-crypto-sweep.md, Phase 2). Only published for now: tokens are
-    # still signed RS256 until defaultSignatureAlgorithm says ES256.
+    # An EC P-256 signing key, added 2026-11-30, switched off 2026-12-03:
+    # P-256 may be weaker than thought (plan-crypto-sweep.md, K1), and apps
+    # that trust any published key would accept tokens signed with it.
+    # config-cli never deletes keys, so it stays here, disabled.
     components:
       org.keycloak.keys.KeyProvider:
         - name: ecdsa-generated-p256
@@ -1057,5 +1060,5 @@ data:
           config:
             ecdsaEllipticCurveKey: ["P-256"]
             priority: ["100"]
-            enabled: ["true"]
-            active: ["true"]
+            enabled: ["false"]
+            active: ["false"]
