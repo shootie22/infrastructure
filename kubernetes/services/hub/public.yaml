@@ -146,7 +146,7 @@ spec:
     kind: ClusterIssuer
   privateKey:
     algorithm: ECDSA
-    size: 256
+    size: 384
     rotationPolicy: Always
 ---
 # Only /api on the internet; Hub itself stays on the tailnet.

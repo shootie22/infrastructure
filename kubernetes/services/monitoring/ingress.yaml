@@ -6,7 +6,7 @@ metadata:
   annotations:
     cert-manager.io/cluster-issuer: letsencrypt-prod
     cert-manager.io/private-key-algorithm: ECDSA
-    cert-manager.io/private-key-size: "256"
+    cert-manager.io/private-key-size: "384"
     cert-manager.io/private-key-rotation-policy: Always
     gethomepage.dev/enabled: "true"
     gethomepage.dev/external: "true"
@@ -60,7 +60,7 @@ metadata:
   annotations:
     cert-manager.io/cluster-issuer: letsencrypt-prod
     cert-manager.io/private-key-algorithm: ECDSA
-    cert-manager.io/private-key-size: "256"
+    cert-manager.io/private-key-size: "384"
     cert-manager.io/private-key-rotation-policy: Always
     traefik.ingress.kubernetes.io/router.middlewares: monitoring-to-yeetus@kubernetescrd
 spec:
