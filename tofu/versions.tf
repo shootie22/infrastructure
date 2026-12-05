@@ -31,18 +31,18 @@ terraform {
   # State and plans are encrypted, so terraform.tfstate can live in Git.
   # The passphrase comes from tofu/secrets.sops.yaml via scripts/tofu.
   encryption {
-    key_provider "pbkdf2" "main" {
+    key_provider "pbkdf2" "v2" {
       passphrase = var.state_passphrase
     }
-    method "aes_gcm" "main" {
-      keys = key_provider.pbkdf2.main
+    method "aes_gcm" "v2" {
+      keys = key_provider.pbkdf2.v2
     }
     state {
-      method   = method.aes_gcm.main
+      method   = method.aes_gcm.v2
       enforced = true
     }
     plan {
-      method   = method.aes_gcm.main
+      method   = method.aes_gcm.v2
       enforced = true
     }
   }
