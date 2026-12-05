@@ -62,7 +62,7 @@ spec:
               mountPath: /server
       containers:
         - name: minecraft
-          image: git.radunenu.com/radu/spigotmc-docker:server-v0.0.9@sha256:dc3ed3ac0e385c24437eec7664edfdf79ab72fff14d0b967edf83c126ce94e10
+          image: git.radunenu.com/radu/spigotmc-docker:server-v0.0.9@sha256:bec5762f5b4120a1753b4982e577cfbcd5c8c29014efb1c0ead61f0c2848ec23
           stdin: true
           tty: true
           envFrom:
