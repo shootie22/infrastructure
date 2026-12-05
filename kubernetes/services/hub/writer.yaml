@@ -26,6 +26,8 @@ spec:
     metadata:
       labels:
         app.kubernetes.io/name: hub-writer
+      # Bump to restart the writer: it reads its GitHub App key only at startup.
+      annotations: {restart: "1"}
     spec:
       priorityClassName: service
       automountServiceAccountToken: false
