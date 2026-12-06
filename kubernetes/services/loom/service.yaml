@@ -1,0 +1,28 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: loom
+  namespace: loom
+spec:
+  selector:
+    app.kubernetes.io/name: loom
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+      protocol: TCP
+---
+# The agent's remote MCP endpoint, only for the server's /mcp to pass on to.
+apiVersion: v1
+kind: Service
+metadata:
+  name: loom-agent
+  namespace: loom
+spec:
+  selector:
+    app.kubernetes.io/name: loom-agent
+  ports:
+    - name: mcp
+      port: 8090
+      targetPort: mcp
+      protocol: TCP

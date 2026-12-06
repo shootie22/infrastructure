@@ -1,0 +1,98 @@
+# The server reaches DNS, its database, the agent's MCP endpoint, and HTTPS
+# out: Keycloak (auth.yeetus.net) for sign-in and the push services (FCM,
+# Mozilla, Apple, Windows) for notifications. It never calls a model.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: loom-egress
+  namespace: loom
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: loom
+  policyTypes:
+    - Egress
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: kube-system}
+          podSelector:
+            matchLabels: {k8s-app: kube-dns}
+      ports:
+        - {protocol: UDP, port: 53}
+        - {protocol: TCP, port: 53}
+    - to:
+        - podSelector:
+            matchLabels: {cnpg.io/cluster: loom-db}
+      ports:
+        - {protocol: TCP, port: 5432}
+    - to:
+        - podSelector:
+            matchLabels: {app.kubernetes.io/name: loom-agent}
+      ports:
+        - {protocol: TCP, port: 8090}
+    - ports:
+        - {protocol: TCP, port: 443}
+---
+# The agent (Loom #143): the Loom server, the cluster's Ollama, and HTTPS to
+# the internet for the model providers (Anthropic, OpenAI-compatible, Gemini)
+# and Gitea (git.yeetus.net). Nothing else: no other address in the cluster,
+# the mesh or the home networks, whatever URL someone puts in their settings.
+# The agent refuses private addresses itself too (LOOM_AGENT_ALLOW_HOSTS).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: loom-agent-egress
+  namespace: loom
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: loom-agent
+  policyTypes:
+    - Egress
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: kube-system}
+          podSelector:
+            matchLabels: {k8s-app: kube-dns}
+      ports:
+        - {protocol: UDP, port: 53}
+        - {protocol: TCP, port: 53}
+    - to:
+        - podSelector:
+            matchLabels: {app.kubernetes.io/name: loom}
+      ports:
+        - {protocol: TCP, port: 8080}
+    - to:
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: ollama}
+          podSelector:
+            matchLabels: {app.kubernetes.io/name: ollama-front}
+      ports:
+        - {protocol: TCP, port: 11434}
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 100.64.0.0/10, 169.254.0.0/16, 127.0.0.0/8]
+      ports:
+        - {protocol: TCP, port: 443}
+---
+# Only the server talks to the agent (its remote MCP endpoint).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: loom-agent-ingress
+  namespace: loom
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: loom-agent
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels: {app.kubernetes.io/name: loom}
+      ports:
+        - {protocol: TCP, port: 8090}

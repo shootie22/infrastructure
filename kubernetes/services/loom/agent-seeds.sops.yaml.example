@@ -1,0 +1,15 @@
+# What agent-seeds.sops.yaml holds, without values: the agent's private key
+# seeds, one entry per key generation (Loom's docs/runbooks/agent-key.md).
+# Made with Loom's deploy/make-infra-secrets (README.md). Keep a copy of
+# this file's history: losing every copy of the seeds ends the assistant's
+# access to projects (docs/runbooks/lost-agent-key.md).
+apiVersion: isindir.github.com/v1alpha3
+kind: SopsSecret
+metadata:
+  name: loom-agent-seeds
+  namespace: loom
+spec:
+  secretTemplates:
+    - name: loom-agent-seeds
+      stringData:
+        seeds.json: '{"generations": [{"key_gen": 1, "xwing_seed": "…64 hex…", "ed25519_seed": "…64 hex…"}]}'

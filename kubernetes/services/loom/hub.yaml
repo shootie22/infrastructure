@@ -1,0 +1,17 @@
+# Adopted by Hub: this service is written by hand. Its files stay as they
+# are and are edited in place; any file in this folder not listed here
+# fails `hub render --check`.
+keep:
+- README.md
+- agent-seeds.sops.yaml.example
+- agent.yaml
+- database.yaml
+- deployment.yaml
+- ingress.yaml
+- namespace.yaml
+- networkpolicy.yaml
+- secret.sops.yaml.example
+- service.yaml
+- updater.yaml
+kind: kept
+name: loom

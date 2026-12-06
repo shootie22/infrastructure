@@ -493,6 +493,25 @@ data:
               introspection.token.claim: "false"
         authenticationFlowBindingOverrides:
           browser: gate mealie
+      # loom.yeetus.net (kubernetes/services/loom). Confidential, PKCE. Loom
+      # reads its client roles from the access token (resource_access):
+      # access lets someone in, admin makes them an instance admin. The
+      # gate turns away anyone without access before Loom sees them.
+      - clientId: loom
+        name: Loom
+        description: loom.yeetus.net
+        enabled: true
+        publicClient: false
+        secret: $(env:LOOM_OIDC_SECRET)
+        standardFlowEnabled: true
+        directAccessGrantsEnabled: false
+        redirectUris: ["https://loom.yeetus.net/auth/callback"]
+        webOrigins: ["https://loom.yeetus.net"]
+        attributes:
+          pkce.code.challenge.method: S256
+          post.logout.redirect.uris: "https://loom.yeetus.net/*"
+        authenticationFlowBindingOverrides:
+          browser: gate loom
       # games.yeetus.net (kubernetes/services/gamevault). Confidential, no
       # PKCE: GameVault (passport-oauth2) sends no code challenge, so the
       # attribute would refuse every sign-in. The redirect is the one exact
@@ -655,6 +674,11 @@ data:
         mealie:
           - name: access
             description: May sign in to Recipes (Mealie)
+        loom:
+          - name: access
+            description: May sign in to Loom
+          - name: admin
+            description: Loom instance admin (people, usage, providers, caps)
         gamevault:
           - name: access
             description: May sign in to Games (GameVault)
@@ -690,6 +714,10 @@ data:
       - alias: mealie no access
         config: {condUserRole: mealie.access, negate: "true"}
       - alias: mealie deny
+        config: {denyErrorMessage: yeetusNoAccess}
+      - alias: loom no access
+        config: {condUserRole: loom.access, negate: "true"}
+      - alias: loom deny
         config: {denyErrorMessage: yeetusNoAccess}
       - alias: gamevault no access
         config: {condUserRole: gamevault.access, negate: "true"}
@@ -918,6 +946,42 @@ data:
         authenticationExecutions:
           - {authenticator: conditional-user-role, authenticatorConfig: mealie no access, requirement: REQUIRED, priority: 10}
           - {authenticator: deny-access-authenticator, authenticatorConfig: mealie deny, requirement: REQUIRED, priority: 20}
+      - alias: gate loom
+        description: Sign in, then only with loom's access role
+        providerId: basic-flow
+        topLevel: true
+        builtIn: false
+        authenticationExecutions:
+          - {flowAlias: gate loom sign in, requirement: REQUIRED, priority: 10, autheticatorFlow: true}
+          - {flowAlias: gate loom check, requirement: CONDITIONAL, priority: 20, autheticatorFlow: true}
+      - alias: gate loom sign in
+        providerId: basic-flow
+        topLevel: false
+        builtIn: false
+        authenticationExecutions:
+          - {authenticator: auth-cookie, requirement: ALTERNATIVE, priority: 10}
+          - {flowAlias: gate loom forms, requirement: ALTERNATIVE, priority: 20, autheticatorFlow: true}
+      - alias: gate loom forms
+        providerId: basic-flow
+        topLevel: false
+        builtIn: false
+        authenticationExecutions:
+          - {authenticator: auth-username-password-form, requirement: REQUIRED, priority: 10}
+          - {flowAlias: gate loom 2fa, requirement: CONDITIONAL, priority: 20, autheticatorFlow: true}
+      - alias: gate loom 2fa
+        providerId: basic-flow
+        topLevel: false
+        builtIn: false
+        authenticationExecutions:
+          - {authenticator: conditional-user-configured, requirement: REQUIRED, priority: 10}
+          - {authenticator: auth-otp-form, requirement: ALTERNATIVE, priority: 20}
+      - alias: gate loom check
+        providerId: basic-flow
+        topLevel: false
+        builtIn: false
+        authenticationExecutions:
+          - {authenticator: conditional-user-role, authenticatorConfig: loom no access, requirement: REQUIRED, priority: 10}
+          - {authenticator: deny-access-authenticator, authenticatorConfig: loom deny, requirement: REQUIRED, priority: 20}
       - alias: gate gamevault
         description: Sign in, then only with gamevault's access role
         providerId: basic-flow
@@ -1031,6 +1095,14 @@ data:
       # Mealie admin (through the groups claim; not an access group).
       - name: cook-admin
         attributes: {description: [Recipes admins]}
+      - name: loom
+        attributes: {description: [Loom]}
+        clientRoles:
+          loom: [access]
+      - name: loom-admin
+        attributes: {description: [Loom instance admins]}
+        clientRoles:
+          loom: [access, admin]
       - name: games
         attributes: {description: [Games (GameVault)]}
         clientRoles:

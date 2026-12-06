@@ -1,0 +1,73 @@
+# Loom's agent: a member of each project with the assistant switched on. It
+# claims runs from the server (organise dumps, chat, Gitea sync, scheduled
+# jobs), decrypts only in memory, and serves remote MCP to the server's /mcp.
+# Exactly one: a key rollover runs when it starts, and two at once would both
+# try it (Recreate, never two side by side). No storage; it can move sites.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: loom-agent
+  namespace: loom
+  annotations:
+    hub.radunenu.com/description: The assistant and Gitea sync, a member of projects with AI on
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: loom-agent
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: loom-agent
+    spec:
+      priorityClassName: service
+      automountServiceAccountToken: false
+      tolerations:
+        - {key: node.kubernetes.io/unreachable, operator: Exists, effect: NoExecute, tolerationSeconds: 30}
+        - {key: node.kubernetes.io/not-ready, operator: Exists, effect: NoExecute, tolerationSeconds: 30}
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: agent
+          # Fast lane, with the server (updater.yaml).
+          image: git.radunenu.com/radu/loom-agent:main
+          imagePullPolicy: Always
+          env:
+            - {name: LOOM_URL, value: "http://loom.loom.svc.cluster.local"}
+            - {name: LOOM_AGENT_SEEDS_FILE, value: /secrets/seeds/seeds.json}
+            - {name: LOOM_AGENT_MCP_LISTEN, value: ":8090"}
+            # Model URLs come from people's settings, so private addresses are
+            # refused; the cluster's Ollama is the one exception.
+            - {name: LOOM_AGENT_ALLOW_HOSTS, value: "ollama.ollama.svc.cluster.local"}
+            - name: LOOM_AGENT_TOKEN
+              valueFrom:
+                secretKeyRef: {name: loom-env, key: LOOM_AGENT_TOKEN}
+          ports:
+            - {name: mcp, containerPort: 8090}
+          resources:
+            requests: {cpu: 20m, memory: 128Mi}
+            limits: {memory: 512Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - {name: seeds, mountPath: /secrets/seeds, readOnly: true}
+            - {name: tmp, mountPath: /tmp}
+      volumes:
+        # The agent's private key seeds, one entry per key generation. Losing
+        # every copy means the assistant can't open projects any more (Loom's
+        # docs/runbooks/lost-agent-key.md); rolling them over is
+        # docs/runbooks/agent-key.md.
+        - name: seeds
+          secret:
+            secretName: loom-agent-seeds
+        - name: tmp
+          emptyDir: {sizeLimit: 64Mi}

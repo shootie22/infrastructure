@@ -21,8 +21,10 @@ spec:
           podSelector: {matchLabels: {app.kubernetes.io/name: traefik}}
         # Scraping (Prometheus) and the status page's probes (blackbox).
         - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: monitoring}}
-        # The models' users: Mealie, the on-call agent, steamhappy.
+        # The models' users: Mealie, the on-call agent, steamhappy, Loom's agent.
         - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: mealie}}
+        - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: loom}}
+          podSelector: {matchLabels: {app.kubernetes.io/name: loom-agent}}
         - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: oncall}}
         - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: steamhappy}}
         - ipBlock: {cidr: 10.42.0.0/32}  # fuji

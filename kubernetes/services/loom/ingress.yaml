@@ -1,0 +1,37 @@
+# All of it behind Loom's own sign-in (Keycloak, network-yeetus, the loom
+# group). The sync relay is a WebSocket on the same host.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: loom
+  namespace: loom
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+    cert-manager.io/private-key-algorithm: ECDSA
+    cert-manager.io/private-key-size: "384"
+    cert-manager.io/private-key-rotation-policy: Always
+    gethomepage.dev/enabled: "true"
+    gethomepage.dev/external: "true"
+    gethomepage.dev/group: Apps
+    gethomepage.dev/name: Loom
+    gethomepage.dev/icon: mdi-notebook-outline
+    gethomepage.dev/description: Projects, ideas and plans, end-to-end encrypted
+    gethomepage.dev/weight: "140"
+    gethomepage.dev/siteMonitor: http://loom.loom.svc.cluster.local/healthz
+spec:
+  ingressClassName: traefik
+  tls:
+    - hosts:
+        - loom.yeetus.net
+      secretName: loom-yeetus-net-tls
+  rules:
+    - host: loom.yeetus.net
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: loom
+                port:
+                  number: 80
