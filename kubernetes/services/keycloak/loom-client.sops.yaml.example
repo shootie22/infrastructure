@@ -1,0 +1,14 @@
+# What loom-client.sops.yaml holds, without its value: Loom's OIDC client
+# secret for keycloak-config-cli (realms.yaml, client loom). The same value
+# is LOOM_OIDC_CLIENT_SECRET in ../loom/secret.sops.yaml; Loom's
+# deploy/make-infra-secrets writes both.
+apiVersion: isindir.github.com/v1alpha3
+kind: SopsSecret
+metadata:
+  name: keycloak-config-cli-loom
+  namespace: keycloak
+spec:
+  secretTemplates:
+    - name: keycloak-config-cli-loom
+      stringData:
+        LOOM_OIDC_SECRET: "…"

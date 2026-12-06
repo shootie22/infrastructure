@@ -1,0 +1,110 @@
+# Loom's server: the web app, the API, the sync relay and background jobs.
+# One copy per site, both serving; live edits reach the other copy through
+# Postgres LISTEN/NOTIFY, and background jobs run on one copy at a time
+# (an advisory lock). Loom's docs/runbooks/second-replica.md.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: loom
+  namespace: loom
+  annotations:
+    hub.radunenu.com/description: The web app, the API and the sync relay
+spec:
+  replicas: 2
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: {maxSurge: 0, maxUnavailable: 1}
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: loom
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: loom
+    spec:
+      priorityClassName: service
+      automountServiceAccountToken: false
+      affinity:
+        podAntiAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - topologyKey: topology.kubernetes.io/zone
+              labelSelector:
+                matchLabels:
+                  app.kubernetes.io/name: loom
+      tolerations:
+        - {key: node.kubernetes.io/unreachable, operator: Exists, effect: NoExecute, tolerationSeconds: 30}
+        - {key: node.kubernetes.io/not-ready, operator: Exists, effect: NoExecute, tolerationSeconds: 30}
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: loom
+          # Fast lane (docs/updates.md): CI only publishes :main after the
+          # tests and a smoke test pass; updater.yaml restarts both copies
+          # together when it changes.
+          image: git.radunenu.com/radu/loom:main
+          imagePullPolicy: Always
+          args: [serve]
+          env:
+            - {name: LOOM_URL, value: "https://loom.yeetus.net"}
+            - {name: LOOM_OIDC_ISSUER, value: "https://auth.yeetus.net/realms/network-yeetus"}
+            - {name: LOOM_OIDC_CLIENT_ID, value: loom}
+            # Traefik's pods: their X-Forwarded-For is believed (rate limits,
+            # the sessions list).
+            - {name: LOOM_TRUSTED_PROXIES, value: "10.42.0.0/16"}
+            - {name: LOOM_GITEA_URL, value: "https://git.yeetus.net"}
+            # Set once the Gitea OAuth app exists (a public client, no secret;
+            # README.md): until then linking boards to Gitea is off.
+            # - {name: LOOM_GITEA_CLIENT_ID, value: "…"}
+            - {name: LOOM_AGENT_MCP_URL, value: "http://loom-agent.loom.svc.cluster.local:8090"}
+            - name: LOOM_DATABASE_URL
+              valueFrom:
+                secretKeyRef: {name: loom-db-app, key: uri}
+            - name: LOOM_OIDC_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef: {name: loom-env, key: LOOM_OIDC_CLIENT_SECRET}
+            - name: LOOM_AGENT_TOKEN
+              valueFrom:
+                secretKeyRef: {name: loom-env, key: LOOM_AGENT_TOKEN}
+            - name: LOOM_VAPID_PRIVATE_KEY
+              valueFrom:
+                secretKeyRef: {name: loom-env, key: LOOM_VAPID_PRIVATE_KEY}
+          ports:
+            - {name: http, containerPort: 8080}
+          # Up to 2.5 minutes to start: it runs migrations and waits for the
+          # database, which may be switching primaries.
+          startupProbe:
+            httpGet: {path: /healthz, port: http}
+            periodSeconds: 5
+            failureThreshold: 30
+          readinessProbe:
+            httpGet: {path: /readyz, port: http}
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: {path: /healthz, port: http}
+            periodSeconds: 20
+          lifecycle:
+            preStop:
+              sleep: {seconds: 3}
+          resources:
+            requests: {cpu: 20m, memory: 96Mi}
+            limits: {memory: 384Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: loom
+  namespace: loom
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: loom

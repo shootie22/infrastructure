@@ -102,6 +102,9 @@ spec:
                 # MAEC_OAUTH2_SECRET, the same way (maec-client.sops.yaml).
                 - secretRef:
                     name: keycloak-config-cli-maec
+                # LOOM_OIDC_SECRET, the same way (loom-client.sops.yaml).
+                - secretRef:
+                    name: keycloak-config-cli-loom
               resources:
                 requests:
                   cpu: 100m

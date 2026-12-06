@@ -1,0 +1,102 @@
+# Fast lane (docs/updates.md): every 5 minutes, compare the registry's
+# loom:main and loom-agent:main digests with what the pods run, and restart
+# the one that moved (both server copies together). CI only publishes :main
+# after the tests and a smoke test passed.
+# Run by hand: kubectl -n loom create job --from=cronjob/loom-updater manual-1
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: loom-updater
+  namespace: loom
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: loom-updater
+  namespace: loom
+rules:
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["get", "list"]
+  - apiGroups: ["apps"]
+    resources: ["deployments"]
+    resourceNames: ["loom", "loom-agent"]
+    verbs: ["get", "patch"]
+  - apiGroups: ["apps"]
+    resources: ["replicasets"]
+    verbs: ["get", "list", "watch"]
+  # rollout status lists and watches the Deployment too; a list can't be
+  # limited by name, and this namespace only holds Loom.
+  - apiGroups: ["apps"]
+    resources: ["deployments"]
+    verbs: ["list", "watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: loom-updater
+  namespace: loom
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: loom-updater
+subjects:
+  - kind: ServiceAccount
+    name: loom-updater
+    namespace: loom
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: loom-updater
+  namespace: loom
+spec:
+  schedule: "*/5 * * * *"
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 240
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 600
+      template:
+        spec:
+          serviceAccountName: loom-updater
+          restartPolicy: Never
+          containers:
+            - name: updater
+              image: docker.io/alpine/k8s:1.37.2@sha256:7a82aeefea3d554a43a8676b137f2b88bae6c1fe11c13862b191b3a086cc28c0
+              command: ["/bin/sh", "-euc"]
+              args:
+                - |
+                  digest() {
+                    repo=radu/$1
+                    token=$(curl -fsS "https://git.radunenu.com/v2/token?service=container_registry&scope=repository:$repo:pull" | jq -r .token)
+                    curl -fsSI \
+                      -H "Authorization: Bearer $token" \
+                      -H "Accept: application/vnd.oci.image.index.v1+json" \
+                      -H "Accept: application/vnd.docker.distribution.manifest.list.v2+json" \
+                      "https://git.radunenu.com/v2/$repo/manifests/main" \
+                      | tr -d '\r' | awk -F': ' 'tolower($1) == "docker-content-digest" { print $2 }'
+                  }
+                  for app in loom loom-agent; do
+                    latest=$(digest "$app")
+                    [ -n "$latest" ] || { echo "$app: no digest from the registry"; exit 1; }
+                    running=$(kubectl get pods -l "app.kubernetes.io/name=$app" \
+                      -o jsonpath='{range .items[*]}{.status.containerStatuses[0].imageID}{"\n"}{end}' \
+                      | sed -n 's/.*@//p' | sort -u)
+                    echo "$app: registry main $latest, running $(echo $running)"
+                    if [ "$running" != "$latest" ]; then
+                      echo "$app: new build, restarting"
+                      kubectl rollout restart "deployment/$app"
+                      kubectl rollout status "deployment/$app" --timeout=8m
+                    fi
+                  done
+              resources:
+                requests: {cpu: 10m, memory: 32Mi}
+                limits: {memory: 128Mi}
+              securityContext:
+                allowPrivilegeEscalation: false
+                capabilities:
+                  drop: ["ALL"]

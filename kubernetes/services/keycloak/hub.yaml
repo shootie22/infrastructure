@@ -13,6 +13,7 @@ keep:
 - ingress.yaml
 - keycloak.yaml
 - legacy-client.sops.yaml
+- loom-client.sops.yaml.example
 - maec-client.sops.yaml
 - mealie-client.sops.yaml
 - members.sops.yaml

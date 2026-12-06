@@ -311,6 +311,13 @@ locals {
       content = "beacon.radunenu.com"
       proxied = true
     }
+    # Loom (kubernetes/services/loom). Proxied: pages and the sync WebSocket
+    # are small.
+    "yeetus.net/loom/CNAME" = {
+      zone    = "yeetus.net", name = "loom", type = "CNAME"
+      content = "beacon.radunenu.com"
+      proxied = true
+    }
     # The game library, GameVault (kubernetes/services/gamevault). DNS only,
     # straight to RO's front door: whole games through Cloudflare's proxy
     # break its terms. Not beacon, which is proxied itself.

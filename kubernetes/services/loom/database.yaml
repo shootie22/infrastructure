@@ -1,0 +1,88 @@
+# Loom's data: accounts, sessions, and every page, dump and file as
+# ciphertext (the server never holds content keys). One instance in each
+# site, like every other database here.
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: loom-db
+  namespace: loom
+  annotations:
+    # Loom has a server in each site; visitors come in through RO.
+    placement.radunenu.com/home: ro
+spec:
+  priorityClassName: platform-critical
+  instances: 2
+  # A primary that stops answering is only replaced after 5 minutes
+  # (docs/incidents/2026-11-19-mesh-restart-failovers.md).
+  failoverDelay: 300
+  imageName: ghcr.io/cloudnative-pg/postgresql:18.6@sha256:899d3ed526b659d77935dde0e6bf2d69dbbf17d3d8c6486ca8cfd04bd3c18533
+  # The hourly dump reads the replica; without this the primary vacuums away
+  # rows it's still reading.
+  postgresql:
+    parameters:
+      hot_standby_feedback: "on"
+  bootstrap:
+    initdb:
+      database: loom
+      owner: loom
+  resources:
+    requests: {cpu: 25m, memory: 320Mi}
+  storage:
+    size: 10Gi
+    storageClass: local-path
+  affinity:
+    enablePodAntiAffinity: true
+    podAntiAffinityType: required
+    topologyKey: topology.kubernetes.io/zone
+    nodeSelector:
+      db: "true"
+  probes:
+    liveness:
+      isolationCheck:
+        enabled: true
+---
+# Hourly dump into a folder on fuji that its nightly Borg job picks up. It
+# holds ciphertext only (Loom's canary test checks no plaintext reaches the
+# database).
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: loom-db-dump
+  namespace: loom
+spec:
+  schedule: "47 * * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      template:
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          nodeSelector:
+            kubernetes.io/hostname: fuji
+          containers:
+            - name: dump
+              image: ghcr.io/cloudnative-pg/postgresql:18.6@sha256:899d3ed526b659d77935dde0e6bf2d69dbbf17d3d8c6486ca8cfd04bd3c18533
+              command: ["/bin/sh", "-ec"]
+              args:
+                - |
+                  host=loom-db-ro
+                  pg_isready -q -h $host || host=loom-db-r
+                  pg_dump -h $host -U loom -d loom -Fc -f /backup/loom.dump.tmp
+                  mv /backup/loom.dump.tmp /backup/loom.dump
+              env:
+                - name: PGPASSWORD
+                  valueFrom:
+                    secretKeyRef: {name: loom-db-app, key: password}
+              securityContext:
+                allowPrivilegeEscalation: false
+              volumeMounts:
+                - {name: backup, mountPath: /backup}
+          volumes:
+            - name: backup
+              hostPath:
+                path: /var/lib/pg-dumps
+                type: Directory
