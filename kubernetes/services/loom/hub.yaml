@@ -3,6 +3,7 @@
 # fails `hub render --check`.
 keep:
 - README.md
+- agent-seeds.sops.yaml
 - agent-seeds.sops.yaml.example
 - agent.yaml
 - database.yaml
@@ -10,6 +11,7 @@ keep:
 - ingress.yaml
 - namespace.yaml
 - networkpolicy.yaml
+- secret.sops.yaml
 - secret.sops.yaml.example
 - service.yaml
 - updater.yaml
