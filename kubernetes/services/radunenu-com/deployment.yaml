@@ -19,7 +19,7 @@ spec:
         # images to its tag once that tag's build is green. (:latest raced: an older tag's
         # build finishing last overwrote it.)
         - name: website
-          image: git.radunenu.com/radu/radunenu.com-minimal:v0.1.63@sha256:2cfec84e100acccf66e12e31eb77ec4e99b8df88b234cbaceaace2b50516bf3c
+          image: git.radunenu.com/radu/radunenu.com-minimal:v0.1.63@sha256:ee2f21f9d1be13d6fae653241d7818c573e5c55c4df6a3c6a0d5361ec5f2bc4d
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 1310
@@ -50,7 +50,7 @@ spec:
             requests:
               memory: 64Mi
         - name: stats-updater
-          image: git.radunenu.com/radu/radunenu.com-minimal-stats-updater:v0.1.63@sha256:6f301ada31cec673b8b60cd4f229a9e19c1b351e12553dd151b70279ced87fa0
+          image: git.radunenu.com/radu/radunenu.com-minimal-stats-updater:v0.1.63@sha256:24563e9926e0ea2978cdd77ab11799a6607cd24c8fe59c800115091cfee0fed5
           imagePullPolicy: IfNotPresent
           env:
             - name: STATUS_API_TOKEN
