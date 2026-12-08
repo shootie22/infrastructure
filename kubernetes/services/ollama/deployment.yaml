@@ -30,6 +30,16 @@ spec:
           # Built from git.radunenu.com/radu/ollama-vulkan: Ollama with the
           # Vulkan backend on libkrun-patched Mesa (stock Mesa crashes the VM).
           image: git.radunenu.com/radu/ollama-vulkan:v0.40.14-1@sha256:869ba7b4bf286e3b36ed438a240d45e19d4ee2a1a491e9cd0339b3351d688327
+          command: [/bin/sh, -c]
+          args:
+            - |
+              ollama serve &
+              pid=$!
+              until ollama list >/dev/null 2>&1; do sleep 1; done
+              # steamhappy's model, by its size rather than :latest. Kept on the
+              # volume, so after the first time this only checks the tag.
+              ollama pull huihui_ai/deepseek-r1-abliterated:8b || echo "couldn't pull huihui_ai/deepseek-r1-abliterated:8b; serving what's there"
+              wait $pid
           env:
             # The VM has 7.8 GiB (4.8 allocatable): keep one model resident and
             # serve one request at a time rather than risk memory pressure on

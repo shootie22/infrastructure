@@ -3,9 +3,10 @@
 # gone (#150). The same image as minima's.
 #
 # mixi has 8 GB and the GPU sees 3.7 GB, so it can't hold steamhappy's model
-# (the 8B). It pulls the 1.5B under the same name instead: during a failover
-# steamhappy works, just less clever. The front (front.yaml) only sends here
-# when minima's copy is gone.
+# (the 8B). It pulls the 1.5B and copies it to the name steamhappy asks for
+# (:8b) instead, so here that name is the 1.5B: during a failover steamhappy
+# works, just less clever. The front (front.yaml) only sends here when
+# minima's copy is gone.
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
@@ -56,7 +57,7 @@ spec:
               # steamhappy's model, as the 1.5B (see above). Kept on the volume,
               # so this is quick after the first time.
               ollama pull huihui_ai/deepseek-r1-abliterated:1.5b \
-                && ollama cp huihui_ai/deepseek-r1-abliterated:1.5b huihui_ai/deepseek-r1-abliterated \
+                && ollama cp huihui_ai/deepseek-r1-abliterated:1.5b huihui_ai/deepseek-r1-abliterated:8b \
                 || echo "couldn't pull the fallback model; serving what's there"
               # The same as on minima: small enough for mixi's GPU.
               ollama pull qwen3:4b-instruct || echo "couldn't pull qwen3:4b-instruct"
