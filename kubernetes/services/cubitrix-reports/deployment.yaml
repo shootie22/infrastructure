@@ -46,7 +46,7 @@ spec:
         # account, Cubitrix's project and its key, and whoever signed in with
         # Keycloak made an owner.
         - name: setup
-          image: docker.io/glitchtip/glitchtip:6.2.6@sha256:a3d8eb1b36c1e1603d55ab32711ea3dd8115874742a781a57391a62a16e0dff6
+          image: docker.io/glitchtip/glitchtip:7.0.1@sha256:21e73ff06844268d9410c5bf3585fe125452608d1ff88f98d9a0405b9d9d2876
           command: [sh, -ec]
           args:
             - |
@@ -83,7 +83,7 @@ spec:
             - {name: tmp, mountPath: /tmp}
       containers:
         - name: glitchtip
-          image: docker.io/glitchtip/glitchtip:6.2.6@sha256:a3d8eb1b36c1e1603d55ab32711ea3dd8115874742a781a57391a62a16e0dff6
+          image: docker.io/glitchtip/glitchtip:7.0.1@sha256:21e73ff06844268d9410c5bf3585fe125452608d1ff88f98d9a0405b9d9d2876
           command: [./bin/run-all-in-one.sh]
           envFrom:
             - configMapRef:
