@@ -64,7 +64,7 @@ spec:
         fsGroup: 472
       containers:
         - name: grafana
-          image: grafana/grafana:13.3.1@sha256:0615ec4fbd4072004b7d86b46ded63013a74b7d6eb1119273dd89e8fa25c13cf
+          image: grafana/grafana:13.4.0@sha256:0dcf4655bb133fe9f477dadc16c89b28d3da234b4598221ea693c391ac0d68b2
           ports:
             - name: http
               containerPort: 3000
@@ -262,7 +262,7 @@ spec:
         fsGroup: 65534
       containers:
         - name: prometheus
-          image: quay.io/prometheus/prometheus:v3.16.0@sha256:9332054523223e2ddc18d8101799d54a4a8d823b030c53216f063a6c117773cd
+          image: quay.io/prometheus/prometheus:v3.17.0@sha256:6f3b8b7ead4fb2d146b89503b5d244ee51dfa58316badee0fabbbca78c141438
           args:
             - --config.file=/etc/prometheus/prometheus.yml
             - --storage.tsdb.path=/prometheus
@@ -407,7 +407,7 @@ spec:
         - {key: node.kubernetes.io/not-ready, operator: Exists, effect: NoExecute, tolerationSeconds: 30}
       containers:
         - name: kube-state-metrics
-          image: registry.k8s.io/kube-state-metrics/kube-state-metrics:v2.20.0@sha256:42cfe3723a5f058171c627537fb57a3ea0f26e4380fa18555a95cb1a1b4cfc5b
+          image: registry.k8s.io/kube-state-metrics/kube-state-metrics:v2.21.0@sha256:f087de8d12aa88c73469aaec9e72371c299bab95ee662144ba7a31ce848b0b47
           # Two node labels for the profile card: the zone names the sites, and
           # profile.radunenu.com/node=workstation keeps the workstation out of
           # its node count (profile-status). radunenu.com/role=standby and the
@@ -456,7 +456,7 @@ spec:
         - {key: node-role.kubernetes.io/etcd, operator: Exists, effect: NoExecute}
       containers:
         - name: node-exporter
-          image: quay.io/prometheus/node-exporter:v1.12.1@sha256:1b4e4438faca4dd7e001dd445d161a4a2091b0fededa84093b3a8dfeae1f1be0
+          image: quay.io/prometheus/node-exporter:v1.13.1@sha256:011e2d12c5bff759b90804bda642664775d7b4b127bf5148539bb82d3f590bb7
           args:
             - --path.procfs=/host/proc
             - --path.sysfs=/host/sys
@@ -682,7 +682,7 @@ spec:
         - {key: node.kubernetes.io/not-ready, operator: Exists, effect: NoExecute, tolerationSeconds: 30}
       containers:
         - name: blackbox-exporter
-          image: quay.io/prometheus/blackbox-exporter:v0.29.1@sha256:ea1c7aa3ef3f307cd03e85f34abb604478ccb90b567fc690da0cd9776da76b13
+          image: quay.io/prometheus/blackbox-exporter:v0.30.0@sha256:d3ba6493692667093eba46635d7ab4ea31bc462825572990faac0bb824bdbd95
           args:
             - --config.file=/etc/blackbox-exporter/blackbox.yml
           ports:

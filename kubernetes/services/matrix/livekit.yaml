@@ -94,7 +94,7 @@ spec:
         fsGroup: 65532
       containers:
         - name: livekit
-          image: docker.io/livekit/livekit-server:v1.13.11@sha256:25cd902de7cacbd5f1f779f6a6ac1eae20ba8f56b0935934ce6b0ab80d1e3d20
+          image: docker.io/livekit/livekit-server:v1.14.0@sha256:b0d5e14b41154c43a4b0128f58f82be2aa2ed1eaddbc4bb9aec2913b4fc23df2
           args: [--config, /etc/livekit/livekit.yaml]
           ports:
             - {name: http, containerPort: 7880}
@@ -188,7 +188,7 @@ spec:
         fsGroup: 65532
       containers:
         - name: livekit
-          image: docker.io/livekit/livekit-server:v1.13.11@sha256:25cd902de7cacbd5f1f779f6a6ac1eae20ba8f56b0935934ce6b0ab80d1e3d20
+          image: docker.io/livekit/livekit-server:v1.14.0@sha256:b0d5e14b41154c43a4b0128f58f82be2aa2ed1eaddbc4bb9aec2913b4fc23df2
           args: [--config, /etc/livekit/livekit.yaml]
           ports:
             - {name: http, containerPort: 7880}
@@ -292,7 +292,7 @@ spec:
         - {key: node.kubernetes.io/not-ready, operator: Exists, effect: NoExecute, tolerationSeconds: 30}
       containers:
         - name: lk-jwt-service
-          image: ghcr.io/element-hq/lk-jwt-service:0.10.0@sha256:b821befeb148929825f1a9059253d9faa0764991f45c07a91db5ad21a81c2dde
+          image: ghcr.io/element-hq/lk-jwt-service:0.11.0@sha256:72fe4465669c0cd5ebd2ade5466f6d03737543b370fc9978c80088009765f037
           env:
             - {name: LIVEKIT_URL, value: "wss://sfu.yeetus.net"}
             - {name: LIVEKIT_JWT_BIND, value: ":8080"}
