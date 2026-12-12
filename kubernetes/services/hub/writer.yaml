@@ -52,7 +52,7 @@ spec:
           # Pinned, unlike the rest of Hub: this is the copy with the GitHub App
           # key, so a new build reaches it only through a pull request (Renovate,
           # its own PR) and not by being pushed to main. hub-updater leaves it alone.
-          image: git.radunenu.com/radu/infra-hub:main@sha256:322ecdbcb86fe63dbd68d8932864445365de099d8f501b3a6d40bb6a3a566181
+          image: git.radunenu.com/radu/infra-hub:main@sha256:fea40edb1dd97b0ba48472599b042db9200e27f8114cb99cde4a47f96e15073e
           imagePullPolicy: Always
           args: [writer]
           env:
