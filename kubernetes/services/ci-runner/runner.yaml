@@ -239,7 +239,7 @@ data:
         # instead, sets up the devices the VM's /dev lacks, mounts the disk,
         # then hands over to the rootless user for good.
         - name: docker
-          image: docker.io/library/docker:29.10.0-dind-rootless@sha256:5a703ad0d72cd5e4fb4beca8024d6eddef6d22a46ed1d9812bf3d24ff43ccbce
+          image: docker.io/library/docker:29.10.2-dind-rootless@sha256:e56c5ebc87cf108b571f65b11955793eeeda593c7ef40565e368a222c28f9ad9
           restartPolicy: Always
           command:
             - sh
