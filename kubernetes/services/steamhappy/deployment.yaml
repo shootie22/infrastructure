@@ -40,7 +40,7 @@ spec:
         # First start only: restore the session the bot had on the Mac (already
         # verified), so it needs no new device verification. Never overwrites.
         - name: restore-session
-          image: git.radunenu.com/radu/steamhappy:v1.2.0-rc7-amd64@sha256:a764bd513b9d4fd45c464463cc79d0c49c844cdd5da7278790baed878460f5bb
+          image: git.radunenu.com/radu/steamhappy:v1.2.0-rc7-amd64@sha256:dd5ff85b44daae1e598d28f0bc612f64c51e36b815c466f61a920a458f628f3e
           command:
             - sh
             - -c
@@ -62,7 +62,7 @@ spec:
               readOnly: true
       containers:
         - name: steamhappy
-          image: git.radunenu.com/radu/steamhappy:v1.2.0-rc7-amd64@sha256:a764bd513b9d4fd45c464463cc79d0c49c844cdd5da7278790baed878460f5bb
+          image: git.radunenu.com/radu/steamhappy:v1.2.0-rc7-amd64@sha256:dd5ff85b44daae1e598d28f0bc612f64c51e36b815c466f61a920a458f628f3e
           env:
             # Python buffers stdout without a terminal: logs would never show.
             - name: PYTHONUNBUFFERED
