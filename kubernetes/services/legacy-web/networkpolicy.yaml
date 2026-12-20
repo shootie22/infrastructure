@@ -20,6 +20,10 @@ spec:
           podSelector: {matchLabels: {app.kubernetes.io/name: traefik}}
         # Scraping (Prometheus) and the status page's probes (blackbox).
         - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: monitoring}}
+        # cats' one-time import of the old galleries (cats/import.yaml), until
+        # they're gone from here.
+        - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: cats}}
+          podSelector: {matchLabels: {app.kubernetes.io/name: cats-import}}
         - ipBlock: {cidr: 10.42.0.0/32}  # fuji
         - ipBlock: {cidr: 10.42.0.1/32}
         - ipBlock: {cidr: 10.42.1.0/32}  # thinkcentre

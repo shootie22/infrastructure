@@ -1,0 +1,60 @@
+# Brings Aki and Kairi over from the old galleries (legacy-web, which still
+# answers to cats.yeetus.net inside the cluster) as cats, after each sync.
+# Each comes in once: cats-api remembers what it imported, so this does
+# nothing from the second run on, even if an owner deletes one of them later.
+# The worker then makes their photos and videos like any upload. They start
+# without owners; README.md says who gets them.
+# Goes, with the old galleries, once they're here (README.md).
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: cats-import
+  namespace: cats
+  annotations:
+    argocd.argoproj.io/hook: PostSync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+spec:
+  backoffLimit: 3
+  activeDeadlineSeconds: 1800
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: cats-import
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      nodeSelector:
+        ha.radunenu.com/cats: active
+      securityContext:
+        runAsUser: 1000
+        runAsGroup: 1000
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: import
+          image: git.radunenu.com/radu/yeetus-cats-api:main
+          imagePullPolicy: Always
+          command: [node, src/import.ts, "http://legacy-api.legacy-web.svc.cluster.local", aki, kairi, --host, cats.yeetus.net]
+          env:
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef: {name: cats-pg-app, key: uri}
+            - {name: KEYCLOAK_URL, value: "https://auth.yeetus.net"}
+            - {name: ISSUER_BASE, value: "https://auth.yeetus.net"}
+            - {name: DATA_DIR, value: /data}
+          resources:
+            requests: {cpu: 10m, memory: 64Mi}
+            limits: {memory: 256Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - {name: data, mountPath: /data}
+      volumes:
+        - name: data
+          hostPath:
+            path: /srv/ha/cats
+            type: Directory

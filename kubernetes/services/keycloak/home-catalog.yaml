@@ -5,7 +5,7 @@
 # (apps/api/src/home.test.ts) when in doubt.
 #
 #   id, name, description: what the tile says
-#   icon: send, books, notes, key, cal, git, paste, mc, chat, cook, games (apps/home/src/icons.ts)
+#   icon: send, books, notes, key, cal, git, paste, mc, chat, cook, games, cat (apps/home/src/icons.ts)
 #   url: where Open goes, or address: something to copy (game servers)
 #   group: the network-yeetus group whose members may use it (realms.yaml),
 #          or access: everyone (guests too) / members (anyone signed in)
@@ -27,6 +27,7 @@ data:
       - {id: cook, name: Recipes, description: Our shared cookbook, icon: cook, url: "https://cook.yeetus.net", group: cook}
       - {id: loom, name: Loom, description: "Projects, ideas and plans, end-to-end encrypted", icon: notes, url: "https://loom.yeetus.net", group: loom}
       - {id: games, name: Games, description: Our game library, icon: games, url: "https://games.yeetus.net", group: games}
+      - {id: cats, name: Cats, description: Photos of very good cats, icon: cat, url: "https://cats.yeetus.net", access: everyone}
       - {id: pastebin, name: Pastebin, description: Encrypted pastes, icon: paste, url: "https://pbin.yeetus.net", access: everyone}
       - {id: maec, name: Mental Asylum, description: Minigames we make for each other, icon: games, url: "https://maec.yeetus.net", group: maec}
       - {id: minecraft, name: Minecraft, description: Our server, icon: mc, address: play.yeetus.net, access: members}

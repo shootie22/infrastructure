@@ -1,0 +1,38 @@
+# cats.yeetus.net: /api (and the uploads at /api/files) to cats-api,
+# everything else to cats-web (the site, and the photos and videos at /media).
+# Through Cloudflare's proxy as before: uploads go in 32 MB pieces, under its
+# 100 MB limit, and videos are capped at about 4 Mbit/s (a 3-minute one is
+# around 90 MB), which is what the site served before too.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: cats
+  namespace: cats
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+    cert-manager.io/private-key-algorithm: ECDSA
+    cert-manager.io/private-key-size: "384"
+    cert-manager.io/private-key-rotation-policy: Always
+    gethomepage.dev/enabled: "true"
+    gethomepage.dev/external: "true"
+    gethomepage.dev/group: Apps
+    gethomepage.dev/name: Cats
+    gethomepage.dev/icon: mdi-cat
+    gethomepage.dev/description: Photos and videos of very good cats
+    gethomepage.dev/weight: "150"
+    gethomepage.dev/siteMonitor: http://cats-web.cats.svc.cluster.local/healthz
+spec:
+  ingressClassName: traefik
+  tls:
+    - hosts: [cats.yeetus.net]
+      secretName: cats-yeetus-net-tls
+  rules:
+    - host: cats.yeetus.net
+      http:
+        paths:
+          - path: /api
+            pathType: Prefix
+            backend: {service: {name: cats-api, port: {number: 80}}}
+          - path: /
+            pathType: Prefix
+            backend: {service: {name: cats-web, port: {number: 80}}}

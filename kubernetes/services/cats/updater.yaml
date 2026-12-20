@@ -1,0 +1,109 @@
+# Fast lane: every 5 minutes, compare the registry's :main digest of each image
+# with what its Deployments run and restart only those whose image moved.
+# Run by hand: kubectl -n cats create job --from=cronjob/cats-updater manual-1
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: cats-updater
+  namespace: cats
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: cats-updater
+  namespace: cats
+rules:
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["get", "list"]
+  - apiGroups: ["apps"]
+    resources: ["deployments"]
+    resourceNames: ["cats-web", "cats-api", "cats-worker"]
+    verbs: ["get", "patch"]
+  # rollout status watches the ReplicaSets.
+  - apiGroups: ["apps"]
+    resources: ["replicasets"]
+    verbs: ["get", "list", "watch"]
+  # It lists and watches the Deployments too; a list can't be limited to
+  # names. Without it the job fails after every successful restart.
+  - apiGroups: ["apps"]
+    resources: ["deployments"]
+    verbs: ["list", "watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: cats-updater
+  namespace: cats
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: cats-updater
+subjects:
+  - kind: ServiceAccount
+    name: cats-updater
+    namespace: cats
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: cats-updater
+  namespace: cats
+spec:
+  schedule: "*/5 * * * *"
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 240
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 600
+      template:
+        spec:
+          serviceAccountName: cats-updater
+          restartPolicy: Never
+          containers:
+            - name: updater
+              # Keep the digest pinned; Renovate updates it.
+              image: docker.io/alpine/k8s:1.37.2@sha256:7a82aeefea3d554a43a8676b137f2b88bae6c1fe11c13862b191b3a086cc28c0
+              command: ["/bin/sh", "-euc"]
+              args:
+                - |
+                  # Deployment, then its image.
+                  for pair in cats-web:radu/yeetus-cats cats-api:radu/yeetus-cats-api cats-worker:radu/yeetus-cats-api; do
+                    deploy=${pair%%:*}
+                    repo=${pair#*:}
+                    token=$(curl -fsS "https://git.radunenu.com/v2/token?service=container_registry&scope=repository:$repo:pull" | jq -r .token)
+                    latest=$(curl -fsSI \
+                      -H "Authorization: Bearer $token" \
+                      -H "Accept: application/vnd.oci.image.index.v1+json" \
+                      -H "Accept: application/vnd.docker.distribution.manifest.list.v2+json" \
+                      -H "Accept: application/vnd.docker.distribution.manifest.v2+json" \
+                      -H "Accept: application/vnd.oci.image.manifest.v1+json" \
+                      "https://git.radunenu.com/v2/$repo/manifests/main" \
+                      | tr -d '\r' | awk -F': ' 'tolower($1) == "docker-content-digest" { print $2 }')
+                    [ -n "$latest" ] || { echo "$deploy: no digest from registry"; exit 1; }
+
+                    running=$(kubectl get pods -l app.kubernetes.io/name=$deploy \
+                      -o jsonpath='{range .items[*]}{.status.containerStatuses[0].imageID}{"\n"}{end}' \
+                      | sed -n 's/.*@//p' | sort -u)
+                    echo "$deploy: registry $latest, running $(echo $running)"
+
+                    if [ -z "$running" ] || [ "$running" = "$latest" ]; then
+                      continue
+                    fi
+                    echo "$deploy: new build, restarting"
+                    kubectl rollout restart deployment/$deploy
+                    kubectl rollout status deployment/$deploy --timeout=5m
+                  done
+              resources:
+                requests:
+                  cpu: 10m
+                  memory: 32Mi
+                limits:
+                  memory: 128Mi
+              securityContext:
+                allowPrivilegeEscalation: false
+                capabilities:
+                  drop: ["ALL"]

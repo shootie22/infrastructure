@@ -66,8 +66,9 @@ spec:
     - host: www.kronorite.com
       http: *kronorite_paths
 ---
-# The restored sites (#73): the cat galleries, their old names (redirects),
-# and the 7 arte site under both its names.
+# The restored sites (#73): the cat galleries' old names (redirects to
+# cats.yeetus.net, which is kubernetes/services/cats now), and the 7 arte
+# site under both its names.
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
@@ -82,7 +83,6 @@ spec:
   ingressClassName: traefik
   tls:
     - hosts:
-        - cats.yeetus.net
         - cats.radunenu.com
         - aki.kronorite.com
         - kairi.kronorite.com
@@ -109,34 +109,8 @@ spec:
     - host: 7zile7arte.byradu.com
       http: *legacy_sites_paths
 ---
-# cats.yeetus.net on its own, for its security headers (cats-headers below).
-# Its certificate is legacy-sites-tls, made for the Ingress above.
-apiVersion: networking.k8s.io/v1
-kind: Ingress
-metadata:
-  name: cats
-  namespace: legacy-web
-  annotations:
-    traefik.ingress.kubernetes.io/router.middlewares: legacy-web-cats-headers@kubernetescrd
-spec:
-  ingressClassName: traefik
-  tls:
-    - hosts:
-        - cats.yeetus.net
-      secretName: legacy-sites-tls
-  rules:
-    - host: cats.yeetus.net
-      http:
-        paths:
-          - path: /
-            pathType: Prefix
-            backend:
-              service:
-                name: legacy-api
-                port:
-                  number: 80
----
-# analytics.byradu.com: the Analytix page, with the same headers as the cats.
+# analytics.byradu.com: the Analytix page, with the strict headers below
+# (made for the old cat galleries).
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
