@@ -97,10 +97,14 @@ data:
   # mixi's sidecar asks for 512Mi, so the pod asks for 1.5 GiB with Kata's
   # overhead: 2 GiB didn't fit next to mixi's services once its pods got
   # 4.6 GiB (dotfiles modules/nixos/node-budget.nix). A job that uses more
-  # is the first thing evicted there anyway. The thinkcentre's 8Gi like fuji's
-  # (was 6Gi): GameVault's release build of its app crate was killed for memory
-  # there on 8 Nov and passed on fuji. Its VM is then about 9 GiB, within the
-  # thinkcentre's /dev/shm (half of its 31 GiB); the pod still asks for 1Gi.
+  # is the first thing evicted there anyway.
+  # The thinkcentre runs no CI since 2026-12-21: its services, which keep
+  # their data on its disk and can't move, use about 18 GiB of the 26 GiB its
+  # pods get, which left a job under 7 GiB before kubelet's eviction line. A
+  # job that used its 8Gi was killed (17 in the week before, each one a
+  # MemoryPressure page). The dell takes its runs-on label,
+  # linux-amd64-thinkcentre, until the workflows that ask for it are moved
+  # to linux-amd64-dell.
   # dell (from 2026-11-19) is there mostly for x86 CI and has 31 GiB and
   # nothing heavy next to it, so a job gets 16Gi for big compiles: its VM is
   # then about 17 GiB, within its /dev/shm (31 GiB, dotfiles kata.nix), and
@@ -108,10 +112,9 @@ data:
   # 4 cores, so the node's own pods always keep one. Its disk is capped for
   # CI VMs (dotfiles hosts/dell, kata ciIo): the SSD stalls others otherwise.
   slots: |
-    thinkcentre linux-amd64:docker://docker.gitea.com/runner-images:ubuntu-latest,linux-amd64-thinkcentre:docker://docker.gitea.com/runner-images:ubuntu-latest 2 8Gi /home
     fuji linux-amd64:docker://docker.gitea.com/runner-images:ubuntu-latest,linux-amd64-fuji:docker://docker.gitea.com/runner-images:ubuntu-latest 2 8Gi /
     mixi linux-arm64:docker://docker.gitea.com/runner-images:ubuntu-latest,linux-arm64-mixi:docker://docker.gitea.com/runner-images:ubuntu-latest 3 3584Mi / 512Mi
-    dell linux-amd64:docker://docker.gitea.com/runner-images:ubuntu-latest,linux-amd64-dell:docker://docker.gitea.com/runner-images:ubuntu-latest 3 16Gi /var/lib/rancher
+    dell linux-amd64:docker://docker.gitea.com/runner-images:ubuntu-latest,linux-amd64-dell:docker://docker.gitea.com/runner-images:ubuntu-latest,linux-amd64-thinkcentre:docker://docker.gitea.com/runner-images:ubuntu-latest 3 16Gi /var/lib/rancher
 
   register.yaml: |
     runner:
@@ -144,6 +147,16 @@ data:
         sed -n 's/.*"value":\[[^,]*,"\([^"]*\)"\].*/\1/p'
     }
     while true; do
+      # A node taken out of the slots: its pod may still take the job it
+      # waits for, then goes with its Secret instead of lingering.
+      $K -n $ns get pods -l app=ci-job -o jsonpath='{range .items[*]}{.metadata.name} {.status.phase} {.status.containerStatuses[?(@.name=="runner")].state.terminated.reason}{"\n"}{end}' 2>/dev/null |
+        while read -r name phase exited; do
+          grep -q "^${name#ci-} " /etc/dispatcher/slots && continue
+          [ -n "${exited:-}" ] || [ "$phase" = Failed ] || [ "$phase" = Succeeded ] || continue
+          echo "$name retired: its node has no slot any more"
+          $K -n $ns delete pod "$name" --wait=false >/dev/null
+          $K -n $ns delete secret "$name" --ignore-not-found >/dev/null
+        done
       while read -r node labels cpu mem fs memreq; do
         [ -n "$node" ] || continue
         name="ci-$node"
@@ -354,7 +367,7 @@ spec:
       # The hash of the ConfigMaps it reads (scripts/check-config-hash), so
       # a change to the dispatcher's restarts it.
       annotations:
-        config-hash: "00e93f4f1f2f"
+        config-hash: "253827873532"
     spec:
       priorityClassName: background
       serviceAccountName: dispatcher
