@@ -38,7 +38,7 @@ spec:
         - {key: node.kubernetes.io/not-ready, operator: Exists, effect: NoExecute, tolerationSeconds: 30}
       containers:
         - name: home
-          image: git.radunenu.com/radu/yeetus-home:main@sha256:3242d0703fc2ff856893b2dc2752822b9521b1cf2887c973765a10ec4d1d114b
+          image: git.radunenu.com/radu/yeetus-home:main@sha256:2884cc818773546b187d3fb3ed81d5af8e9c2b612bf69597c2fb93c029ef024d
           ports:
             - name: http
               containerPort: 8080
