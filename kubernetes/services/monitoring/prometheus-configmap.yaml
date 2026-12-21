@@ -1393,12 +1393,13 @@ data:
           # dispatch.sh). On 2026-10-24 the thinkcentre's /home, filled by
           # Gitea's release files, held its slot back for 11 hours, and the
           # only alert was CanaryCIFailing, once fuji alone couldn't keep up.
-          # The same nodes, disks and room as the dispatcher's slots.
+          # The same nodes, disks and room as the dispatcher's slots (the
+          # thinkcentre has none since 2026-12-21).
           - alert: CISlotHeldBack
             expr: |
               (
-                node_filesystem_avail_bytes{job="node-exporter", node="thinkcentre", mountpoint="/home"}
-                - 0.10 * node_filesystem_size_bytes{job="node-exporter", node="thinkcentre", mountpoint="/home"}
+                node_filesystem_avail_bytes{job="node-exporter", node="dell", mountpoint="/var/lib/rancher"}
+                - 0.10 * node_filesystem_size_bytes{job="node-exporter", node="dell", mountpoint="/var/lib/rancher"}
               ) < 35 * 1024 ^ 3
               or
               (
