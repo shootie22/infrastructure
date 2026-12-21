@@ -5,6 +5,9 @@
 # The worker then makes their photos and videos like any upload. They start
 # without owners; README.md says who gets them.
 # Goes, with the old galleries, once they're here (README.md).
+# Argo deletes it once it succeeds: its first tries can be refused while a
+# new pod's network policy is still being set up, and a Job left with failed
+# pods keeps JobFailed firing. One that fails for good stays, to be read.
 apiVersion: batch/v1
 kind: Job
 metadata:
@@ -12,7 +15,7 @@ metadata:
   namespace: cats
   annotations:
     argocd.argoproj.io/hook: PostSync
-    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+    argocd.argoproj.io/hook-delete-policy: HookSucceeded,BeforeHookCreation
 spec:
   backoffLimit: 3
   activeDeadlineSeconds: 1800
