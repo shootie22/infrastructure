@@ -1,0 +1,231 @@
+# cats.yeetus.net (radu/yeetus, apps/cats and apps/cats-api): three parts, all
+# on whichever of the thinkcentre and fuji holds the ha.radunenu.com/cats
+# label, because they share the folder /srv/ha/cats (the thinkcentre's 4 TB
+# disk, copied to fuji by site-failover):
+#
+#   incoming/   uploads in progress (resumable, dropped after a day)
+#   originals/  every upload as it came: kept, never served
+#   media/      what the worker made from them: what the site shows
+#
+# - cats-web: nginx with the site, and media/ by exact file names only.
+# - cats-api: /api, the uploads (tus) and everything about cats and owners.
+# - cats-worker: makes media/ from originals/, one at a time. Exactly one copy
+#   ever (Recreate): it takes up what a previous copy left half done.
+#
+# Fast lane (docs/updates.md, updater.yaml) until the site has settled: CI
+# publishes :main only after its tests pass.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cats-web
+  namespace: cats
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: cats-web
+  strategy:
+    type: Recreate
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: cats-web
+    spec:
+      priorityClassName: service
+      automountServiceAccountToken: false
+      nodeSelector:
+        ha.radunenu.com/cats: active
+      tolerations:
+        - {key: node.kubernetes.io/unreachable, operator: Exists, effect: NoExecute, tolerationSeconds: 30}
+        - {key: node.kubernetes.io/not-ready, operator: Exists, effect: NoExecute, tolerationSeconds: 30}
+      # nginx's own user, in the folder's group (1000) so it can read media/.
+      securityContext:
+        runAsUser: 101
+        runAsGroup: 101
+        supplementalGroups: [1000]
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: web
+          image: git.radunenu.com/radu/yeetus-cats:main
+          imagePullPolicy: Always
+          ports:
+            - {name: http, containerPort: 8080}
+          readinessProbe:
+            httpGet: {path: /healthz, port: http}
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: {path: /healthz, port: http}
+            periodSeconds: 30
+          resources:
+            requests: {cpu: 10m, memory: 16Mi}
+            limits: {memory: 96Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            # Read-only, and nginx answers only for media/<id>/<known name>.
+            - {name: data, mountPath: /data, readOnly: true}
+            - {name: tmp, mountPath: /tmp}
+      volumes:
+        - name: data
+          hostPath:
+            path: /srv/ha/cats
+            type: Directory
+        - name: tmp
+          emptyDir: {}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cats-api
+  namespace: cats
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: cats-api
+  # One copy: its upload rate limits are kept in memory.
+  strategy:
+    type: Recreate
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: cats-api
+    spec:
+      priorityClassName: service
+      automountServiceAccountToken: false
+      nodeSelector:
+        ha.radunenu.com/cats: active
+      tolerations:
+        - {key: node.kubernetes.io/unreachable, operator: Exists, effect: NoExecute, tolerationSeconds: 30}
+        - {key: node.kubernetes.io/not-ready, operator: Exists, effect: NoExecute, tolerationSeconds: 30}
+      # 1000, the owner of the folder on the disk (README.md).
+      securityContext:
+        runAsUser: 1000
+        runAsGroup: 1000
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: api
+          image: git.radunenu.com/radu/yeetus-cats-api:main
+          imagePullPolicy: Always
+          env:
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef: {name: cats-pg-app, key: uri}
+            # Keycloak's keys over its public name, like games: Keycloak's
+            # network policy only lets a few namespaces in directly.
+            - {name: KEYCLOAK_URL, value: "https://auth.yeetus.net"}
+            - {name: ISSUER_BASE, value: "https://auth.yeetus.net"}
+            - {name: REALM, value: network-yeetus}
+            # The `cats` client in keycloak/realms.yaml: its role `access`
+            # (the cats group) may add cats and upload, `admin` (cats-admins)
+            # may change any cat.
+            - {name: CLIENT_ID, value: cats}
+            - {name: DATA_DIR, value: /data}
+            - {name: QUOTA_GIB, value: "20"}
+            - {name: MAX_VIDEO_SECONDS, value: "180"}
+            # No new uploads once the 4 TB disk is down to this.
+            - {name: MIN_FREE_GIB, value: "300"}
+          ports:
+            - {name: http, containerPort: 8080}
+          # It creates its tables and fetches Keycloak's keys first; the
+          # database may be switching primaries.
+          startupProbe:
+            httpGet: {path: /api/healthz, port: http}
+            periodSeconds: 5
+            failureThreshold: 30
+          readinessProbe:
+            httpGet: {path: /api/healthz, port: http}
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: {path: /api/healthz, port: http}
+            periodSeconds: 30
+            failureThreshold: 4
+          resources:
+            requests: {cpu: 25m, memory: 96Mi}
+            limits: {memory: 384Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - {name: data, mountPath: /data}
+      volumes:
+        - name: data
+          hostPath:
+            path: /srv/ha/cats
+            type: Directory
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cats-worker
+  namespace: cats
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: cats-worker
+  # Never two at once: a new one starts by taking up what the old one left.
+  strategy:
+    type: Recreate
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: cats-worker
+    spec:
+      priorityClassName: service
+      automountServiceAccountToken: false
+      nodeSelector:
+        ha.radunenu.com/cats: active
+      tolerations:
+        - {key: node.kubernetes.io/unreachable, operator: Exists, effect: NoExecute, tolerationSeconds: 30}
+        - {key: node.kubernetes.io/not-ready, operator: Exists, effect: NoExecute, tolerationSeconds: 30}
+      securityContext:
+        runAsUser: 1000
+        runAsGroup: 1000
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: worker
+          image: git.radunenu.com/radu/yeetus-cats-api:main
+          imagePullPolicy: Always
+          command: [node, src/worker.ts]
+          # The same settings as cats-api (it reads the same configuration).
+          env:
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef: {name: cats-pg-app, key: uri}
+            - {name: KEYCLOAK_URL, value: "https://auth.yeetus.net"}
+            - {name: ISSUER_BASE, value: "https://auth.yeetus.net"}
+            - {name: DATA_DIR, value: /data}
+            - {name: MAX_VIDEO_SECONDS, value: "180"}
+          # One file at a time, ffmpeg with two threads: a 3-minute 4K video
+          # takes a few minutes, which is fine.
+          resources:
+            requests: {cpu: 100m, memory: 256Mi}
+            limits: {memory: 1536Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - {name: data, mountPath: /data}
+            # libvips spills very large photos to disk while decoding them.
+            - {name: tmp, mountPath: /tmp}
+      volumes:
+        - name: data
+          hostPath:
+            path: /srv/ha/cats
+            type: Directory
+        - name: tmp
+          emptyDir: {sizeLimit: 2Gi}

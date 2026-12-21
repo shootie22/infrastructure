@@ -654,6 +654,34 @@ data:
               access.token.claim: "true"
         authenticationFlowBindingOverrides:
           browser: gate maec
+      # cats.yeetus.net (kubernetes/services/cats): the site signs people in
+      # quietly, like Home, and sends their token to cats-api, which checks
+      # it came from this client and reads its roles: access (the cats
+      # group) to add cats and upload, admin (cats-admins) to change any cat.
+      # Public, PKCE. Behind the gate: only the cats group signs in here;
+      # everyone else just looks.
+      - clientId: cats
+        name: Cats
+        description: cats.yeetus.net
+        enabled: true
+        publicClient: true
+        standardFlowEnabled: true
+        directAccessGrantsEnabled: false
+        redirectUris: ["https://cats.yeetus.net/*"]
+        webOrigins: ["https://cats.yeetus.net"]
+        attributes:
+          pkce.code.challenge.method: S256
+          post.logout.redirect.uris: "https://cats.yeetus.net/*"
+        protocolMappers:
+          - name: audience
+            protocol: openid-connect
+            protocolMapper: oidc-audience-mapper
+            config:
+              included.client.audience: cats
+              id.token.claim: "false"
+              access.token.claim: "true"
+        authenticationFlowBindingOverrides:
+          browser: gate cats
     roles:
       client:
         audiobookshelf:
@@ -690,6 +718,11 @@ data:
             description: May play in the Mental Asylum
           - name: admin
             description: May kick players, restart servers and start updates in the Mental Asylum
+        cats:
+          - name: access
+            description: May add cats and upload to their own on cats.yeetus.net
+          - name: admin
+            description: May change any cat on cats.yeetus.net
     authenticatorConfig:
       - alias: audiobookshelf no access
         config: {condUserRole: audiobookshelf.access, negate: "true"}
@@ -726,6 +759,10 @@ data:
       - alias: maec no access
         config: {condUserRole: maec.access, negate: "true"}
       - alias: maec deny
+        config: {denyErrorMessage: yeetusNoAccess}
+      - alias: cats no access
+        config: {condUserRole: cats.access, negate: "true"}
+      - alias: cats deny
         config: {denyErrorMessage: yeetusNoAccess}
     # Each gated app: Keycloak's browser flow, then "no access role, no entry"
     # (docs/ha/keycloak-sso.md, "Who gets into which app").
@@ -1054,6 +1091,42 @@ data:
         authenticationExecutions:
           - {authenticator: conditional-user-role, authenticatorConfig: maec no access, requirement: REQUIRED, priority: 10}
           - {authenticator: deny-access-authenticator, authenticatorConfig: maec deny, requirement: REQUIRED, priority: 20}
+      - alias: gate cats
+        description: Sign in, then only with the cats client's access role
+        providerId: basic-flow
+        topLevel: true
+        builtIn: false
+        authenticationExecutions:
+          - {flowAlias: gate cats sign in, requirement: REQUIRED, priority: 10, autheticatorFlow: true}
+          - {flowAlias: gate cats check, requirement: CONDITIONAL, priority: 20, autheticatorFlow: true}
+      - alias: gate cats sign in
+        providerId: basic-flow
+        topLevel: false
+        builtIn: false
+        authenticationExecutions:
+          - {authenticator: auth-cookie, requirement: ALTERNATIVE, priority: 10}
+          - {flowAlias: gate cats forms, requirement: ALTERNATIVE, priority: 20, autheticatorFlow: true}
+      - alias: gate cats forms
+        providerId: basic-flow
+        topLevel: false
+        builtIn: false
+        authenticationExecutions:
+          - {authenticator: auth-username-password-form, requirement: REQUIRED, priority: 10}
+          - {flowAlias: gate cats 2fa, requirement: CONDITIONAL, priority: 20, autheticatorFlow: true}
+      - alias: gate cats 2fa
+        providerId: basic-flow
+        topLevel: false
+        builtIn: false
+        authenticationExecutions:
+          - {authenticator: conditional-user-configured, requirement: REQUIRED, priority: 10}
+          - {authenticator: auth-otp-form, requirement: ALTERNATIVE, priority: 20}
+      - alias: gate cats check
+        providerId: basic-flow
+        topLevel: false
+        builtIn: false
+        authenticationExecutions:
+          - {authenticator: conditional-user-role, authenticatorConfig: cats no access, requirement: REQUIRED, priority: 10}
+          - {authenticator: deny-access-authenticator, authenticatorConfig: cats deny, requirement: REQUIRED, priority: 20}
     users:
       - username: service-account-yeetus-api
         serviceAccountClientId: yeetus-api
@@ -1120,6 +1193,16 @@ data:
           maec: [access, admin]
       - name: calendar
         attributes: {description: [Baïkal, with app passwords]}
+      - name: cats
+        attributes: {description: [cats.yeetus.net uploads]}
+        clientRoles:
+          cats: [access]
+      # May change any cat on cats.yeetus.net (and upload, so no need to be in
+      # cats as well).
+      - name: cats-admins
+        attributes: {description: [cats.yeetus.net admins]}
+        clientRoles:
+          cats: [access, admin]
     # An EC P-256 signing key, added 2026-11-30, switched off 2026-12-03:
     # P-256 may be weaker than thought (plan-crypto-sweep.md, K1), and apps
     # that trust any published key would accept tokens signed with it.
