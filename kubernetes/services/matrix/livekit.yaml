@@ -161,6 +161,9 @@ metadata:
   # The standby: unready while fuji serves, by design (ready.sh, the router
   # container). docs/ha/standby.md.
   labels: {radunenu.com/role: standby}
+  # Argo CD would call the matrix app Progressing for as long as it waits.
+  annotations:
+    argocd.argoproj.io/ignore-healthcheck: "true"
 spec:
   replicas: 1
   strategy: {type: Recreate}
