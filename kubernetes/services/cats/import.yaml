@@ -36,7 +36,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: import
-          image: git.radunenu.com/radu/yeetus-cats-api:main
+          image: git.radunenu.com/radu/yeetus-cats-api:main@sha256:f6c4a12e0f2bd68ca3ef08d3eadfef9b5b59f697fde44c31974b20c965121756
           imagePullPolicy: Always
           command: [node, src/import.ts, "http://legacy-api.legacy-web.svc.cluster.local", aki, kairi, --host, cats.yeetus.net]
           env:

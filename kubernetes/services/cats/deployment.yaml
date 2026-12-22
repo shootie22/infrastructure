@@ -48,7 +48,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: web
-          image: git.radunenu.com/radu/yeetus-cats:main
+          image: git.radunenu.com/radu/yeetus-cats:main@sha256:a706789e7bc085f2775425162f22194f40b19d5e2eea4671fae4aff015fe95d0
           imagePullPolicy: Always
           ports:
             - {name: http, containerPort: 8080}
@@ -112,7 +112,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: api
-          image: git.radunenu.com/radu/yeetus-cats-api:main
+          image: git.radunenu.com/radu/yeetus-cats-api:main@sha256:f6c4a12e0f2bd68ca3ef08d3eadfef9b5b59f697fde44c31974b20c965121756
           imagePullPolicy: Always
           env:
             - name: DATABASE_URL
@@ -196,7 +196,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: worker
-          image: git.radunenu.com/radu/yeetus-cats-api:main
+          image: git.radunenu.com/radu/yeetus-cats-api:main@sha256:f6c4a12e0f2bd68ca3ef08d3eadfef9b5b59f697fde44c31974b20c965121756
           imagePullPolicy: Always
           command: [node, src/worker.ts]
           # The same settings as cats-api (it reads the same configuration).
