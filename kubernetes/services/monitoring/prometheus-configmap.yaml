@@ -320,6 +320,9 @@ data:
             labels: {status_service: Legacy APIs, status_name: Feedback Survey downloads, status_group: "Games & APIs", status_description: Legacy API v3}
           - targets: [https://api-old.radunenu.com/health-check.html]
             labels: {status_service: Legacy APIs, status_name: Old Legacy API, status_group: "Games & APIs", status_description: The first API server}
+          # The cats site's API (cats/ingress.yaml): its health, not /api itself.
+          - targets: [https://cats.yeetus.net/api/healthz]
+            labels: {status_name: Cats, status_group: Apps, status_description: Photos and videos of very good cats}
           - targets: [https://nuke.zip]
             labels: {status_name: "Matrix (nuke.zip)", status_group: Apps, status_description: Matrix homeserver}
           - targets: [https://a.nuke.zip/livekit/sfu/]

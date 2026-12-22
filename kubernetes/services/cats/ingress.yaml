@@ -30,9 +30,29 @@ spec:
     - host: cats.yeetus.net
       http:
         paths:
-          - path: /api
-            pathType: Prefix
-            backend: {service: {name: cats-api, port: {number: 80}}}
           - path: /
             pathType: Prefix
             backend: {service: {name: cats-web, port: {number: 80}}}
+---
+# The API on its own Ingress, without the homepage annotations: the
+# status-ingress job probes every path of an Ingress that has them, and the
+# API answers only under /api/..., so a probe of /api itself was a 404 from
+# the start. Its health check is in status-extra instead (/api/healthz).
+# Same certificate, made for the Ingress above.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: cats-api
+  namespace: cats
+spec:
+  ingressClassName: traefik
+  tls:
+    - hosts: [cats.yeetus.net]
+      secretName: cats-yeetus-net-tls
+  rules:
+    - host: cats.yeetus.net
+      http:
+        paths:
+          - path: /api
+            pathType: Prefix
+            backend: {service: {name: cats-api, port: {number: 80}}}
