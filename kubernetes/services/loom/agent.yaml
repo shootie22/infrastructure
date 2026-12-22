@@ -36,7 +36,7 @@ spec:
       containers:
         - name: agent
           # Fast lane, with the server (updater.yaml).
-          image: git.radunenu.com/radu/loom-agent:main
+          image: git.radunenu.com/radu/loom-agent:main@sha256:8331d5a8e5a3582d0d665304f773c65961e9c60fea688adf357f8a735daba82a
           imagePullPolicy: Always
           env:
             - {name: LOOM_URL, value: "http://loom.loom.svc.cluster.local"}

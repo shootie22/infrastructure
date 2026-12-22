@@ -45,7 +45,7 @@ spec:
           # Fast lane (docs/updates.md): CI only publishes :main after the
           # tests and a smoke test pass; updater.yaml restarts both copies
           # together when it changes.
-          image: git.radunenu.com/radu/loom:main
+          image: git.radunenu.com/radu/loom:main@sha256:62ec0906c3a12a638d948739e1ae37267a2ae873d3f833b0eab9ee333d545b3e
           imagePullPolicy: Always
           args: [serve]
           env:
