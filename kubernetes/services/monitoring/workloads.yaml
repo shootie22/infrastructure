@@ -517,7 +517,7 @@ spec:
     metadata:
       # The hash of what it reads (scripts/check-config-hash): a change to its ConfigMaps restarts it: it only reads them at start.
       annotations:
-        config-hash: "4ba5a3f758bc"
+        config-hash: "75ff9c666dfe"
       labels:
         app.kubernetes.io/name: alloy
     spec:

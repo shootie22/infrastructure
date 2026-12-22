@@ -305,3 +305,9 @@ Also on the table: making uploaders GameVault admins (far more than uploading), 
 Everyone in `games` may now upload into GameVault's library from the games inbox, not only into their own inbox for radu to look at first. They can't delete, rename or overwrite anything already there (copyparty saves a second upload under a new name; deleting is GameVault's), so the worst case is something unwanted in the library until radu deletes it in GameVault. The inboxes stay, for anything someone wants looked at first. If it doesn't work out, `rw: @acct` comes off the library in games-inbox/deployment.yaml and it's back to inbox only.
 
 Also on the table: a separate `games-uploaders` group for library uploads (another group to keep up for the same people), and keeping inbox only (the earlier decision above).
+
+## 2026-12-22: The on-call agent is turned off
+
+The on-call agent (added 2026-10-29) explained every alert in `#oncall` on nuke.zip, but I ended up not reading its reports, and its Claude budget of $30 a month was used up anyway. Its service, its webhook from Alertmanager, its alerts and its runbook are gone, and `hub oncall` is out of infra-hub. The alert relay is untouched, so alerts arrive exactly as before. The `@oncall:nuke.zip` account and the room stay, as a record and in case it comes back; the code is in infra-hub's history up to 3f22112 and this repo's up to the commit before this entry.
+
+Also on the table: keeping it with only the local model (no cost, but still reports nobody reads) and scaling it to zero (leaves a service, a secret and alerts behind that look alive).
