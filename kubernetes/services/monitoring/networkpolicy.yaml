@@ -34,7 +34,7 @@ spec:
         - ipBlock: {cidr: 10.42.5.0/32}  # dell
         - ipBlock: {cidr: 10.42.5.1/32}
 ---
-# Prometheus (both): Hub, the on-call agent, the CI dispatcher (free disk),
+# Prometheus (both): Hub, the CI dispatcher (free disk),
 # yeetus-api and profile-status read it.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
@@ -50,8 +50,6 @@ spec:
     - from:
         - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: hub}}
           podSelector: {matchLabels: {app.kubernetes.io/name: hub}}
-        - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: oncall}}
-          podSelector: {matchLabels: {app.kubernetes.io/name: oncall}}
         - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: ci-runner}}
           podSelector: {matchLabels: {app: ci-dispatcher}}
         - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: keycloak}}
@@ -61,7 +59,7 @@ spec:
       ports:
         - {protocol: TCP, port: 9090}
 ---
-# Loki (both) and Alertmanager: Hub and the on-call agent.
+# Loki (both) and Alertmanager: Hub.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -76,8 +74,6 @@ spec:
     - from:
         - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: hub}}
           podSelector: {matchLabels: {app.kubernetes.io/name: hub}}
-        - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: oncall}}
-          podSelector: {matchLabels: {app.kubernetes.io/name: oncall}}
       ports:
         - {protocol: TCP, port: 3100}
         - {protocol: TCP, port: 9093}

@@ -138,8 +138,7 @@ data:
       forward_to = [loki.write.default.receiver]
     }
 
-    // What explains a host in trouble, for the on-call agent
-    // (kubernetes/services/oncall) and Grafana: the kernel's log at notice
+    // What explains a host in trouble, for Grafana: the kernel's log at notice
     // and worse (the fuji NIC hang of 2026-10-29 was only there), every
     // unit's warnings and errors, and everything the units this setup runs
     // itself write (comin, failover, standby copies, Nebula, the relay):
