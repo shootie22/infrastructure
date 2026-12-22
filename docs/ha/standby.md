@@ -11,6 +11,8 @@ On the Deployment:
 ```yaml
 metadata:
   labels: {radunenu.com/role: standby}
+  annotations:
+    argocd.argoproj.io/ignore-healthcheck: "true"
 spec:
   template:
     metadata:
@@ -21,6 +23,7 @@ spec:
 
 - `radunenu.com/role: standby` on the Deployment and its pods.
 - `radunenu.com/serving-container`: the container whose readiness says whether it serves. Every other container's readiness is its health.
+- `argocd.argoproj.io/ignore-healthcheck` on the Deployment: Argo CD doesn't know the label, and would otherwise call the whole app Progressing for as long as the standby waits (matrix did for two weeks, until 2026-12-22). The alerts and Hub below still watch it.
 
 ## What reads it
 
