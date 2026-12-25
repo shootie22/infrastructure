@@ -62,7 +62,7 @@ spec:
             - {name: redis-data, mountPath: /data}
       containers:
         - name: send
-          image: registry.gitlab.com/timvisee/send:v3.5.1@sha256:81916194df6842dc2b905039f5a49a852af82ff343abca084068a6707b5653df
+          image: registry.gitlab.com/timvisee/send:v3.5.2@sha256:df7de33c9cdedc2cfd15500d739acfcd55f1f56bfd0d64bfcbe8098b7c34b0ae
           env:
             # Anything but production swaps Redis for an in-memory mock.
             - {name: NODE_ENV, value: production}

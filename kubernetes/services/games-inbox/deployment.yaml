@@ -60,7 +60,7 @@ spec:
             limits: {memory: 32Mi}
       containers:
         - name: copyparty
-          image: docker.io/copyparty/min:1.20.26@sha256:1411895121989318a2a14c8b7b8a2016b917874a508a73bf14e316c64e8ef9e5
+          image: docker.io/copyparty/min:1.20.29@sha256:caf1430a75ef5742756d076b92d5be8a77a439b54146aacbe0e7526b43fe1072
           # Not the image's entrypoint, which shares /w with its own
           # defaults: only the settings below.
           command: [python3, -m, copyparty, -c, /etc/copyparty/copyparty.conf]
