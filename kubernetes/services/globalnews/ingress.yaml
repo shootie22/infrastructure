@@ -17,9 +17,13 @@ spec:
     - hosts:
         - globalnews.ro
         - www.globalnews.ro
+      secretName: globalnews-tls
+    # Its own certificate: the zone is in someone else's Cloudflare account,
+    # and a problem there mustn't hold up globalnews.ro's.
+    - hosts:
         - globalnews24.ro
         - www.globalnews24.ro
-      secretName: globalnews-tls
+      secretName: globalnews24-tls
   rules:
     - host: globalnews.ro
       http: &site
