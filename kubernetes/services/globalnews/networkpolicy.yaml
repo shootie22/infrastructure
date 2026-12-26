@@ -1,0 +1,13 @@
+# Caddy serves a page from its ConfigMap and reaches nothing.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: globalnews-egress
+  namespace: globalnews
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: globalnews
+  policyTypes:
+    - Egress
+  egress: []

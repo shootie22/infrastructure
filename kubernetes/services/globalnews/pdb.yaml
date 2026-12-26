@@ -1,0 +1,11 @@
+# A drain takes one copy at a time, never both sites' at once.
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: globalnews
+  namespace: globalnews
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: globalnews

@@ -9,4 +9,12 @@ resource "cloudflare_dns_record" "this" {
   priority = lookup(each.value, "priority", null)
   proxied  = lookup(each.value, "proxied", false)
   ttl      = lookup(each.value, "ttl", 1)
+
+  # A DNS-only address in these zones would publish the origin (dns-zones.tf).
+  lifecycle {
+    precondition {
+      condition     = !(contains(local.cloudflare_only_zones, each.value.zone) && contains(["A", "AAAA", "CNAME"], each.value.type) && !lookup(each.value, "proxied", false))
+      error_message = "${each.key}: every A/AAAA/CNAME in ${each.value.zone} must be proxied; it must never point at the origin's address."
+    }
+  }
 }

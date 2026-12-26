@@ -77,3 +77,20 @@ output "ds_records" {
     }
   }
 }
+
+# The cloudflare_only_zones (dns-zones.tf) have no deSEC standby, so plain
+# Cloudflare DNSSEC: one DS record at the registrar, from the output below.
+resource "cloudflare_zone_dnssec" "single" {
+  for_each = local.cloudflare_only_zones
+
+  zone_id = local.cloudflare_zone_ids[each.key]
+  status  = "active"
+
+  lifecycle {
+    ignore_changes = [status]
+  }
+}
+
+output "ds_records_cloudflare_only" {
+  value = { for z in local.cloudflare_only_zones : z => cloudflare_zone_dnssec.single[z].ds }
+}

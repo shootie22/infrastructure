@@ -1,0 +1,55 @@
+# globalnews.ro and globalnews24.ro: a grey "În curând" page until the real
+# site exists. Caddy's config and the page, in one ConfigMap.
+#
+# After changing this file, run scripts/check-config-hash --fix: Caddy reads
+# it once at start.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: globalnews-site
+  namespace: globalnews
+data:
+  Caddyfile: |
+    {
+        auto_https off
+        admin off
+    }
+
+    :8080 {
+        respond /healthz 200
+
+        header {
+            Content-Security-Policy "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+            X-Content-Type-Options nosniff
+            Referrer-Policy no-referrer
+            Cache-Control "public, max-age=300"
+            -Server
+        }
+
+        encode zstd gzip
+        root * /srv/site
+        try_files {path} /index.html
+        file_server
+    }
+  index.html: |
+    <!doctype html>
+    <html lang="ro">
+    <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex">
+    <title>În curând</title>
+    <style>
+      html, body { height: 100%; margin: 0; }
+      body {
+        display: flex; align-items: center; justify-content: center;
+        background: #8a8a8a; color: #f2f2f2;
+        font: 600 clamp(2rem, 8vw, 5rem)/1.1 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+        letter-spacing: .02em;
+      }
+    </style>
+    </head>
+    <body>
+    <main>În curând</main>
+    </body>
+    </html>
