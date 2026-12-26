@@ -46,7 +46,7 @@ spec:
         - name: keycloak
           # Keycloak 26.5.5 with the Yeetus login and account pages added (git.yeetus.net/radu/yeetus).
           # Realms use them through loginTheme/accountTheme: yeetus in realms.yaml.
-          image: git.radunenu.com/radu/yeetus-keycloak:main@sha256:ce67d277117cd6c90760dc5f413937306ae27dc9ebdc1462dcd931258aa22caf
+          image: git.radunenu.com/radu/yeetus-keycloak:main@sha256:909197f04c719230ee1c578c0fb292b70bf03021ca2f45b8819d4a68d3691f12
           imagePullPolicy: IfNotPresent
           args:
             - start

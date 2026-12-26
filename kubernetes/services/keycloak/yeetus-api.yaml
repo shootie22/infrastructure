@@ -43,7 +43,7 @@ spec:
         - {key: node.kubernetes.io/not-ready, operator: Exists, effect: NoExecute, tolerationSeconds: 30}
       containers:
         - name: yeetus-api
-          image: git.radunenu.com/radu/yeetus-api:main@sha256:f8e9b364773f5b2be92b8264db3edef4e61ecdf913654d8ad926c37822a0ca45
+          image: git.radunenu.com/radu/yeetus-api:main@sha256:f97942241d02076a5a587883b4327ebe22770a03c34ff93078ab0e5171757648
           env:
             - name: DATABASE_URL
               valueFrom:
