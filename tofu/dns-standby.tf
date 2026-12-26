@@ -32,7 +32,7 @@ locals {
             r.content
           )
       }]
-    )
+    ) if !contains(local.cloudflare_only_zones, r.zone)
   ])
 
   standby_rrsets = {
@@ -40,8 +40,10 @@ locals {
   }
 }
 
+# Not the cloudflare_only_zones (dns-zones.tf): a standby there would publish
+# the origin's address.
 resource "desec_domain" "standby" {
-  for_each = local.cloudflare_zone_ids
+  for_each = { for z, id in local.cloudflare_zone_ids : z => id if !contains(local.cloudflare_only_zones, z) }
 
   name = each.key
 }

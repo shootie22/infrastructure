@@ -71,6 +71,57 @@ locals {
       content = "beacon.radunenu.com"
       proxied = true
     }
+    # globalnews.ro and globalnews24.ro (kubernetes/services/globalnews). They
+    # must never be tied to the origin's address: every A/CNAME here stays
+    # proxied, and the zones have no deSEC standby (dns-zones.tf). No mail
+    # either: null MX (RFC 7505), SPF and DMARC that reject everything, so
+    # nobody can send as them.
+    "globalnews.ro/@/CNAME" = {
+      zone    = "globalnews.ro", name = "@", type = "CNAME"
+      content = "beacon.radunenu.com"
+      proxied = true
+    }
+    "globalnews.ro/www/CNAME" = {
+      zone    = "globalnews.ro", name = "www", type = "CNAME"
+      content = "beacon.radunenu.com"
+      proxied = true
+    }
+    "globalnews.ro/@/MX" = {
+      zone     = "globalnews.ro", name = "@", type = "MX"
+      content  = "."
+      priority = 0
+    }
+    "globalnews.ro/@/TXT/spf" = {
+      zone    = "globalnews.ro", name = "@", type = "TXT"
+      content = "\"v=spf1 -all\""
+    }
+    "globalnews.ro/_dmarc/TXT" = {
+      zone    = "globalnews.ro", name = "_dmarc", type = "TXT"
+      content = "\"v=DMARC1; p=reject\""
+    }
+    "globalnews24.ro/@/CNAME" = {
+      zone    = "globalnews24.ro", name = "@", type = "CNAME"
+      content = "beacon.radunenu.com"
+      proxied = true
+    }
+    "globalnews24.ro/www/CNAME" = {
+      zone    = "globalnews24.ro", name = "www", type = "CNAME"
+      content = "beacon.radunenu.com"
+      proxied = true
+    }
+    "globalnews24.ro/@/MX" = {
+      zone     = "globalnews24.ro", name = "@", type = "MX"
+      content  = "."
+      priority = 0
+    }
+    "globalnews24.ro/@/TXT/spf" = {
+      zone    = "globalnews24.ro", name = "@", type = "TXT"
+      content = "\"v=spf1 -all\""
+    }
+    "globalnews24.ro/_dmarc/TXT" = {
+      zone    = "globalnews24.ro", name = "_dmarc", type = "TXT"
+      content = "\"v=DMARC1; p=reject\""
+    }
     "kronorite.com/@/CNAME" = {
       zone    = "kronorite.com", name = "@", type = "CNAME"
       content = "beacon.radunenu.com"

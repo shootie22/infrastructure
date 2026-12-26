@@ -1,0 +1,39 @@
+# Reached only through Cloudflare (middleware.yaml). Let's Encrypt's HTTP-01
+# challenges come through Cloudflare too, to cert-manager's own solver Ingress.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: globalnews
+  namespace: globalnews
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+    cert-manager.io/private-key-algorithm: ECDSA
+    cert-manager.io/private-key-size: "384"
+    cert-manager.io/private-key-rotation-policy: Always
+    traefik.ingress.kubernetes.io/router.middlewares: globalnews-cloudflare-only@kubernetescrd
+spec:
+  ingressClassName: traefik
+  tls:
+    - hosts:
+        - globalnews.ro
+        - www.globalnews.ro
+        - globalnews24.ro
+        - www.globalnews24.ro
+      secretName: globalnews-tls
+  rules:
+    - host: globalnews.ro
+      http: &site
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: globalnews
+                port:
+                  number: 80
+    - host: www.globalnews.ro
+      http: *site
+    - host: globalnews24.ro
+      http: *site
+    - host: www.globalnews24.ro
+      http: *site
