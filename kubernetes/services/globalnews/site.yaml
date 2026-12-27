@@ -1,6 +1,11 @@
 # globalnews.ro and globalnews24.ro: a grey "În curând" page until the real
 # site exists. Caddy's config and the page, in one ConfigMap.
 #
+# Analytics: Rybbit, under this site's own /api/ rather than from
+# analytics.radunenu.com. That name in the page would tie these sites to
+# radunenu.com, whose DNS shows the origin's address (README.md). The script
+# sends everything to the address it was loaded from, so nothing else is needed.
+#
 # After changing this file, run scripts/check-config-hash --fix: Caddy reads
 # it once at start.
 apiVersion: v1
@@ -19,17 +24,37 @@ data:
         respond /healthz 200
 
         header {
-            Content-Security-Policy "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+            Content-Security-Policy "default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
             X-Content-Type-Options nosniff
             Referrer-Policy no-referrer
-            Cache-Control "public, max-age=300"
             -Server
+            -Via
         }
 
         encode zstd gzip
-        root * /srv/site
-        try_files {path} /index.html
-        file_server
+
+        # Only what the tracking script uses; the rest of Rybbit's API (its
+        # login, the statistics) isn't reachable from here.
+        @analytics {
+            path /api/script.js /api/site/tracking-config/* /api/track /api/identify
+            method GET HEAD POST
+        }
+        handle @analytics {
+            request_body {
+                max_size 64KB
+            }
+            reverse_proxy backend.rybbit.svc.cluster.local:3001
+        }
+        handle /api/* {
+            respond 404
+        }
+
+        handle {
+            header Cache-Control "public, max-age=300"
+            root * /srv/site
+            try_files {path} /index.html
+            file_server
+        }
     }
   index.html: |
     <!doctype html>
@@ -48,6 +73,7 @@ data:
         letter-spacing: .02em;
       }
     </style>
+    <script src="/api/script.js" data-site-id="66bdc01a73ee" defer></script>
     </head>
     <body>
     <main>În curând</main>
