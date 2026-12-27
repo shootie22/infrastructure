@@ -29,6 +29,8 @@ spec:
         # GlobalNews: the jobs that measure models. Its worker comes later.
         - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: redactie}}
           podSelector: {matchLabels: {app.kubernetes.io/name: measure}}
+        - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: redactie}}
+          podSelector: {matchLabels: {app.kubernetes.io/name: pairs}}
         - ipBlock: {cidr: 10.42.0.0/32}  # fuji
         - ipBlock: {cidr: 10.42.0.1/32}
         - ipBlock: {cidr: 10.42.1.0/32}  # thinkcentre

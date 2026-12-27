@@ -186,6 +186,7 @@ spec:
     - from:
         - podSelector: {matchLabels: {app.kubernetes.io/name: worker}}
         - podSelector: {matchLabels: {app.kubernetes.io/name: db-dump}}
+        - podSelector: {matchLabels: {app.kubernetes.io/name: pairs}}
       ports:
         - {protocol: TCP, port: 5432}
     - from:
@@ -220,6 +221,7 @@ spec:
     - from:
         - podSelector: {matchLabels: {app.kubernetes.io/name: worker}}
         - podSelector: {matchLabels: {app.kubernetes.io/name: measure}}
+        - podSelector: {matchLabels: {app.kubernetes.io/name: pairs}}
       ports:
         - {protocol: TCP, port: 8080}
     - from:
@@ -268,6 +270,38 @@ spec:
       ports:
         - {protocol: UDP, port: 53}
         - {protocol: TCP, port: 53}
+    - to:
+        - podSelector: {matchLabels: {app.kubernetes.io/name: cigate}}
+      ports:
+        - {protocol: TCP, port: 8080}
+    - to:
+        - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: ollama}}
+      ports:
+        - {protocol: TCP, port: 11434}
+---
+# The job that measures the grouping (measure.yaml): the articles in the
+# database, the gate and the Ollamas.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: pairs
+  namespace: redactie
+spec:
+  podSelector:
+    matchLabels: {app.kubernetes.io/name: pairs}
+  policyTypes: [Ingress, Egress]
+  ingress: []
+  egress:
+    - to:
+        - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: kube-system}}
+          podSelector: {matchLabels: {k8s-app: kube-dns}}
+      ports:
+        - {protocol: UDP, port: 53}
+        - {protocol: TCP, port: 53}
+    - to:
+        - podSelector: {matchLabels: {cnpg.io/cluster: redactie-db}}
+      ports:
+        - {protocol: TCP, port: 5432}
     - to:
         - podSelector: {matchLabels: {app.kubernetes.io/name: cigate}}
       ports:
