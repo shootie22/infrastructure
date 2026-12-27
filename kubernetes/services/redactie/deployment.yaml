@@ -1,0 +1,72 @@
+# The GlobalNews site as a preview (globalnews/website, role "web"). For now
+# it shows nine sample stories built into the image and a switch between the
+# logos and the two looks; it has no database and no secrets.
+#
+# It must never face the internet without the login (ingress.yaml): it's a
+# news site that isn't launched. The live site is services/globalnews.
+#
+# Fast lane: :main, restarted by updater.yaml.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: site
+  namespace: redactie
+spec:
+  replicas: 1
+  # Two for a moment while a new build starts, so the preview stays up.
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: {maxSurge: 1, maxUnavailable: 0}
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: site
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: site
+    spec:
+      priorityClassName: background
+      automountServiceAccountToken: false
+      # The image is private (organization globalnews): registry-secret.sops.yaml.
+      imagePullSecrets:
+        - name: redactie-registry
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - {key: kubernetes.io/hostname, operator: In, values: [fuji, thinkcentre]}
+      tolerations:
+        - {key: node.kubernetes.io/unreachable, operator: Exists, effect: NoExecute, tolerationSeconds: 30}
+        - {key: node.kubernetes.io/not-ready, operator: Exists, effect: NoExecute, tolerationSeconds: 30}
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: site
+          image: git.radunenu.com/globalnews/website:main
+          imagePullPolicy: Always
+          args: ["web"]
+          env:
+            - {name: GN_PREVIEW, value: "yes"}  # the logo and look switch
+            - {name: GN_SAMPLES, value: "yes"}  # the built-in stories
+          ports:
+            - {name: http, containerPort: 8080}
+            - {name: internal, containerPort: 9090}
+          readinessProbe:
+            httpGet: {path: /healthz, port: internal}
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: {path: /healthz, port: internal}
+            periodSeconds: 30
+          resources:
+            requests: {cpu: 10m, memory: 32Mi}
+            limits: {memory: 128Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]

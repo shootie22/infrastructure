@@ -682,6 +682,33 @@ data:
               access.token.claim: "true"
         authenticationFlowBindingOverrides:
           browser: gate cats
+      # redactie-site.yeetus.net (kubernetes/services/redactie): oauth2-proxy
+      # in front of the GlobalNews preview. Confidential, PKCE. The secret is
+      # in redactie-site-client.sops.yaml and, same value,
+      # redactie/secret.sops.yaml (scripts/create-redactie-secrets.sh).
+      - clientId: redactie-site
+        name: GlobalNews
+        description: redactie-site.yeetus.net
+        enabled: true
+        publicClient: false
+        secret: $(env:REDACTIE_SITE_OAUTH2_SECRET)
+        standardFlowEnabled: true
+        directAccessGrantsEnabled: false
+        redirectUris: ["https://redactie-site.yeetus.net/oauth2/callback"]
+        webOrigins: ["https://redactie-site.yeetus.net"]
+        attributes:
+          pkce.code.challenge.method: S256
+        protocolMappers:
+          # oauth2-proxy rejects tokens without its own client in aud.
+          - name: audience
+            protocol: openid-connect
+            protocolMapper: oidc-audience-mapper
+            config:
+              included.client.audience: redactie-site
+              id.token.claim: "false"
+              access.token.claim: "true"
+        authenticationFlowBindingOverrides:
+          browser: gate redactie-site
     roles:
       client:
         audiobookshelf:
@@ -723,6 +750,9 @@ data:
             description: May add cats and upload to their own on cats.yeetus.net
           - name: admin
             description: May change any cat on cats.yeetus.net
+        redactie-site:
+          - name: access
+            description: May see GlobalNews before launch
     authenticatorConfig:
       - alias: audiobookshelf no access
         config: {condUserRole: audiobookshelf.access, negate: "true"}
@@ -763,6 +793,10 @@ data:
       - alias: cats no access
         config: {condUserRole: cats.access, negate: "true"}
       - alias: cats deny
+        config: {denyErrorMessage: yeetusNoAccess}
+      - alias: redactie-site no access
+        config: {condUserRole: redactie-site.access, negate: "true"}
+      - alias: redactie-site deny
         config: {denyErrorMessage: yeetusNoAccess}
     # Each gated app: Keycloak's browser flow, then "no access role, no entry"
     # (docs/ha/keycloak-sso.md, "Who gets into which app").
@@ -1127,6 +1161,42 @@ data:
         authenticationExecutions:
           - {authenticator: conditional-user-role, authenticatorConfig: cats no access, requirement: REQUIRED, priority: 10}
           - {authenticator: deny-access-authenticator, authenticatorConfig: cats deny, requirement: REQUIRED, priority: 20}
+      - alias: gate redactie-site
+        description: Sign in, then only with its access role
+        providerId: basic-flow
+        topLevel: true
+        builtIn: false
+        authenticationExecutions:
+          - {flowAlias: gate redactie-site sign in, requirement: REQUIRED, priority: 10, autheticatorFlow: true}
+          - {flowAlias: gate redactie-site check, requirement: CONDITIONAL, priority: 20, autheticatorFlow: true}
+      - alias: gate redactie-site sign in
+        providerId: basic-flow
+        topLevel: false
+        builtIn: false
+        authenticationExecutions:
+          - {authenticator: auth-cookie, requirement: ALTERNATIVE, priority: 10}
+          - {flowAlias: gate redactie-site forms, requirement: ALTERNATIVE, priority: 20, autheticatorFlow: true}
+      - alias: gate redactie-site forms
+        providerId: basic-flow
+        topLevel: false
+        builtIn: false
+        authenticationExecutions:
+          - {authenticator: auth-username-password-form, requirement: REQUIRED, priority: 10}
+          - {flowAlias: gate redactie-site 2fa, requirement: CONDITIONAL, priority: 20, autheticatorFlow: true}
+      - alias: gate redactie-site 2fa
+        providerId: basic-flow
+        topLevel: false
+        builtIn: false
+        authenticationExecutions:
+          - {authenticator: conditional-user-configured, requirement: REQUIRED, priority: 10}
+          - {authenticator: auth-otp-form, requirement: ALTERNATIVE, priority: 20}
+      - alias: gate redactie-site check
+        providerId: basic-flow
+        topLevel: false
+        builtIn: false
+        authenticationExecutions:
+          - {authenticator: conditional-user-role, authenticatorConfig: redactie-site no access, requirement: REQUIRED, priority: 10}
+          - {authenticator: deny-access-authenticator, authenticatorConfig: redactie-site deny, requirement: REQUIRED, priority: 20}
     users:
       - username: service-account-yeetus-api
         serviceAccountClientId: yeetus-api
@@ -1203,6 +1273,11 @@ data:
         attributes: {description: [cats.yeetus.net admins]}
         clientRoles:
           cats: [access, admin]
+      # GlobalNews's editors. For now this opens the preview only.
+      - name: globalnews
+        attributes: {description: [GlobalNews editors]}
+        clientRoles:
+          redactie-site: [access]
     # An EC P-256 signing key, added 2026-11-30, switched off 2026-12-03:
     # P-256 may be weaker than thought (plan-crypto-sweep.md, K1), and apps
     # that trust any published key would accept tokens signed with it.
