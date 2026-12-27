@@ -105,6 +105,10 @@ spec:
                 # LOOM_OIDC_SECRET, the same way (loom-client.sops.yaml).
                 - secretRef:
                     name: keycloak-config-cli-loom
+                # REDACTIE_SITE_OAUTH2_SECRET, the same way
+                # (redactie-site-client.sops.yaml).
+                - secretRef:
+                    name: keycloak-config-cli-redactie-site
               resources:
                 requests:
                   cpu: 100m

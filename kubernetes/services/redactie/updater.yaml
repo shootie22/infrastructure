@@ -1,0 +1,119 @@
+# Every 5 minutes: compare the registry's :main digest with what the preview
+# runs and restart it only if it moved. The image is private, so the registry
+# is asked with the pull secret (registry-secret.sops.yaml).
+# Run by hand: kubectl -n redactie create job --from=cronjob/site-updater manual-1
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: site-updater
+  namespace: redactie
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: site-updater
+  namespace: redactie
+rules:
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["get", "list"]
+  - apiGroups: ["apps"]
+    resources: ["deployments"]
+    resourceNames: ["site"]
+    verbs: ["get", "patch"]
+  # rollout status watches the ReplicaSets.
+  - apiGroups: ["apps"]
+    resources: ["replicasets"]
+    verbs: ["get", "list", "watch"]
+  # It lists and watches the Deployment too. A list can't be limited to one
+  # name, so this covers the namespace, which only holds this Deployment.
+  # Without it the job failed after every successful restart.
+  - apiGroups: ["apps"]
+    resources: ["deployments"]
+    verbs: ["list", "watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: site-updater
+  namespace: redactie
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: site-updater
+subjects:
+  - kind: ServiceAccount
+    name: site-updater
+    namespace: redactie
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: site-updater
+  namespace: redactie
+spec:
+  schedule: "*/5 * * * *"
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 240
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 600
+      template:
+        spec:
+          serviceAccountName: site-updater
+          restartPolicy: Never
+          containers:
+            - name: updater
+              image: docker.io/alpine/k8s:1.37.2@sha256:7a82aeefea3d554a43a8676b137f2b88bae6c1fe11c13862b191b3a086cc28c0
+              command: ["/bin/sh", "-euc"]
+              args:
+                - |
+                  repo=globalnews/website
+                  auth=$(jq -r '.auths["git.radunenu.com"].auth' /etc/registry/.dockerconfigjson)
+                  token=$(curl -fsS -H "Authorization: Basic $auth" "https://git.radunenu.com/v2/token?service=container_registry&scope=repository:$repo:pull" | jq -r .token)
+                  latest=$(curl -fsSI \
+                    -H "Authorization: Bearer $token" \
+                    -H "Accept: application/vnd.oci.image.index.v1+json" \
+                    -H "Accept: application/vnd.docker.distribution.manifest.list.v2+json" \
+                    -H "Accept: application/vnd.docker.distribution.manifest.v2+json" \
+                    -H "Accept: application/vnd.oci.image.manifest.v1+json" \
+                    "https://git.radunenu.com/v2/$repo/manifests/main" \
+                    | tr -d '\r' | awk -F': ' 'tolower($1) == "docker-content-digest" { print $2 }')
+                  [ -n "$latest" ] || { echo "no digest from registry"; exit 1; }
+
+                  running=$(kubectl get pods -l app.kubernetes.io/name=site \
+                    -o jsonpath='{range .items[*]}{.status.containerStatuses[0].imageID}{"\n"}{end}' \
+                    | sed -n 's/.*@//p' | sort -u)
+                  echo "registry main: $latest"
+                  echo "running: $(echo $running)"
+
+                  if [ -z "$running" ]; then
+                    echo "no running pod, nothing to compare"
+                    exit 0
+                  fi
+                  if [ "$running" = "$latest" ]; then
+                    echo "up to date"
+                    exit 0
+                  fi
+                  echo "new build, restarting"
+                  kubectl rollout restart deployment/site
+                  kubectl rollout status deployment/site --timeout=5m
+              resources:
+                requests:
+                  cpu: 10m
+                  memory: 32Mi
+                limits:
+                  memory: 128Mi
+              securityContext:
+                allowPrivilegeEscalation: false
+                capabilities:
+                  drop: ["ALL"]
+              volumeMounts:
+                - {name: registry, mountPath: /etc/registry, readOnly: true}
+          volumes:
+            - name: registry
+              secret:
+                secretName: redactie-registry

@@ -345,6 +345,12 @@ locals {
       content = "beacon.radunenu.com"
       proxied = true
     }
+    # GlobalNews before launch, behind a login (kubernetes/services/redactie).
+    "yeetus.net/redactie-site/CNAME" = {
+      zone    = "yeetus.net", name = "redactie-site", type = "CNAME"
+      content = "beacon.radunenu.com"
+      proxied = true
+    }
     # The game library, GameVault (kubernetes/services/gamevault). DNS only,
     # straight to RO's front door: whole games through Cloudflare's proxy
     # break its terms. Not beacon, which is proxied itself.

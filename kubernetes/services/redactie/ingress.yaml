@@ -1,0 +1,80 @@
+# redactie-site.yeetus.net: the preview, all of it behind the globalnews
+# group's login. Two middlewares, in this order: drop any X-Auth-Request-*
+# header the browser sent, then ask oauth2-proxy (202 or a redirect to
+# Keycloak). /oauth2 goes to oauth2-proxy itself; Traefik ranks routers by rule
+# length, so it wins over /.
+#
+# No gethomepage.dev/name, so it stays off the public status page.
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: strip-identity
+  namespace: redactie
+spec:
+  headers:
+    customRequestHeaders:
+      X-Auth-Request-User: ""
+      X-Auth-Request-Preferred-Username: ""
+      X-Auth-Request-Email: ""
+      X-Auth-Request-Groups: ""
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: login
+  namespace: redactie
+spec:
+  forwardAuth:
+    address: http://oauth2-proxy.redactie.svc.cluster.local/
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: site
+  namespace: redactie
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+    cert-manager.io/private-key-algorithm: ECDSA
+    cert-manager.io/private-key-size: "384"
+    cert-manager.io/private-key-rotation-policy: Always
+    traefik.ingress.kubernetes.io/router.middlewares: redactie-strip-identity@kubernetescrd,redactie-login@kubernetescrd
+spec:
+  ingressClassName: traefik
+  tls:
+    - hosts:
+        - redactie-site.yeetus.net
+      secretName: redactie-site-yeetus-net-tls
+  rules:
+    - host: redactie-site.yeetus.net
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: site
+                port:
+                  number: 80
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: oauth2-proxy
+  namespace: redactie
+spec:
+  ingressClassName: traefik
+  tls:
+    - hosts:
+        - redactie-site.yeetus.net
+      secretName: redactie-site-yeetus-net-tls
+  rules:
+    - host: redactie-site.yeetus.net
+      http:
+        paths:
+          - path: /oauth2
+            pathType: Prefix
+            backend:
+              service:
+                name: oauth2-proxy
+                port:
+                  number: 80
