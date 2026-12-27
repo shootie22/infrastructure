@@ -1,0 +1,77 @@
+# The forwarder (globalnews/website, role "egress") on the edge VPS: the
+# worker sends every feed request through it, so outlets see the VPS's address
+# and never a home one (Radu's choice, globalnews/website #21). It only takes
+# requests with its token, only from the worker (networkpolicy.yaml), and only
+# passes them on to public addresses.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: egress
+  namespace: redactie
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: egress
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: egress
+    spec:
+      priorityClassName: background
+      automountServiceAccountToken: false
+      imagePullSecrets:
+        - name: redactie-registry
+      # The edge and nowhere else: from any other node requests would leave
+      # from home. If the edge is down, this waits.
+      nodeSelector:
+        kubernetes.io/hostname: edge
+      tolerations:
+        - {key: node-role.kubernetes.io/etcd, operator: Exists, effect: NoExecute}
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: egress
+          image: git.radunenu.com/globalnews/website:main
+          imagePullPolicy: Always
+          args: ["egress"]
+          env:
+            - name: GN_EGRESS_TOKEN
+              valueFrom:
+                secretKeyRef: {name: redactie-egress, key: token}
+          ports:
+            - {name: proxy, containerPort: 3128}
+            - {name: internal, containerPort: 9090}
+          readinessProbe:
+            httpGet: {path: /healthz, port: internal}
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: {path: /healthz, port: internal}
+            periodSeconds: 30
+          resources:
+            requests: {cpu: 10m, memory: 24Mi}
+            limits: {memory: 128Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: egress
+  namespace: redactie
+spec:
+  selector:
+    app.kubernetes.io/name: egress
+  ports:
+    - name: proxy
+      port: 3128
+      targetPort: proxy

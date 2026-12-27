@@ -1,0 +1,110 @@
+# GlobalNews's data: sources, feeds, gathered headlines, the job queue, later
+# the stories. Two logins: "globalnews" owns the tables (migrations, importing
+# and approving sources), "globalnews_worker" is what the worker runs as. The
+# worker reads feeds from strangers, so its login can't change what a source
+# may be used for (globalnews/website, internal/db/grants.go).
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: redactie-db
+  namespace: redactie
+  annotations:
+    # Where the primary belongs (docs/ha/decisions.md, 2026-10-21): the worker runs in either site, visitors come in through RO.
+    # site-failover switches it back there by itself.
+    placement.radunenu.com/home: ro
+    # Change this if CNPG gives up on globalnews_worker because its password
+    # secret wasn't there yet (happened to hub-db).
+    globalnews/roles-recheck: "1"
+spec:
+  priorityClassName: background
+  instances: 2
+  # A primary that stops answering is only replaced after 5 minutes:
+  # the replicas are asynchronous, so a promotion can lose the last writes
+  # (docs/incidents/2026-11-19-mesh-restart-failovers.md).
+  failoverDelay: 300
+  imageName: ghcr.io/cloudnative-pg/postgresql:18.6@sha256:899d3ed526b659d77935dde0e6bf2d69dbbf17d3d8c6486ca8cfd04bd3c18533
+  # The hourly dump reads the replica; without this the primary vacuums away
+  # rows it's still reading (see joplin/database.yaml).
+  postgresql:
+    parameters:
+      hot_standby_feedback: "on"
+  bootstrap:
+    initdb:
+      database: globalnews
+      owner: globalnews
+  managed:
+    roles:
+      - name: globalnews_worker
+        ensure: present
+        login: true
+        connectionLimit: 20
+        passwordSecret:
+          name: redactie-worker-db
+  resources:
+    requests: {cpu: 25m, memory: 256Mi}
+    limits: {memory: 1Gi}
+  storage:
+    size: 10Gi
+    storageClass: local-path
+  affinity:
+    enablePodAntiAffinity: true
+    podAntiAffinityType: required
+    topologyKey: topology.kubernetes.io/zone
+    nodeSelector:
+      db: "true"
+  probes:
+    liveness:
+      isolationCheck:
+        enabled: true
+---
+# Hourly dump into fuji's Borg folder (#32), as for the others, but without
+# the rows of item_texts: those are other outlets' words, deleted within 72
+# hours, and Borg keeps its archives for months.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: redactie-db-dump
+  namespace: redactie
+spec:
+  schedule: "53 * * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: db-dump
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          nodeSelector:
+            kubernetes.io/hostname: fuji
+          containers:
+            - name: dump
+              image: ghcr.io/cloudnative-pg/postgresql:18.6@sha256:899d3ed526b659d77935dde0e6bf2d69dbbf17d3d8c6486ca8cfd04bd3c18533
+              command: ["/bin/sh", "-ec"]
+              args:
+                - |
+                  # A new pod is turned away for its first seconds, until the network
+                  # policy knows its address (kube-router): wait for the database first.
+                  for i in $(seq 1 30); do pg_isready -q -h redactie-db-ro && break; sleep 2; done
+                  host=redactie-db-ro
+                  pg_isready -q -h $host || host=redactie-db-r
+                  pg_dump -h $host -U globalnews -d globalnews -Fc --exclude-table-data=item_texts -f /backup/redactie.dump.tmp
+                  mv /backup/redactie.dump.tmp /backup/redactie.dump
+              env:
+                - name: PGPASSWORD
+                  valueFrom:
+                    secretKeyRef: {name: redactie-db-app, key: password}
+              securityContext:
+                allowPrivilegeEscalation: false
+              volumeMounts:
+                - {name: backup, mountPath: /backup}
+          volumes:
+            - name: backup
+              hostPath:
+                path: /var/lib/pg-dumps
+                type: Directory

@@ -1,5 +1,5 @@
-# Every 5 minutes: compare the registry's :main digest with what the preview
-# runs and restart it only if it moved. The image is private, so the registry
+# Every 5 minutes: compare the registry's :main digest with what the preview,
+# the worker and the forwarder run, and restart those that are behind. The image is private, so the registry
 # is asked with the pull secret (registry-secret.sops.yaml).
 # Run by hand: kubectl -n redactie create job --from=cronjob/site-updater manual-1
 apiVersion: v1
@@ -19,14 +19,14 @@ rules:
     verbs: ["get", "list"]
   - apiGroups: ["apps"]
     resources: ["deployments"]
-    resourceNames: ["site"]
+    resourceNames: ["site", "worker", "egress"]
     verbs: ["get", "patch"]
   # rollout status watches the ReplicaSets.
   - apiGroups: ["apps"]
     resources: ["replicasets"]
     verbs: ["get", "list", "watch"]
   # It lists and watches the Deployment too. A list can't be limited to one
-  # name, so this covers the namespace, which only holds this Deployment.
+  # name, so this covers the namespace, which only holds these Deployments.
   # Without it the job failed after every successful restart.
   - apiGroups: ["apps"]
     resources: ["deployments"]
@@ -84,23 +84,19 @@ spec:
                     | tr -d '\r' | awk -F': ' 'tolower($1) == "docker-content-digest" { print $2 }')
                   [ -n "$latest" ] || { echo "no digest from registry"; exit 1; }
 
-                  running=$(kubectl get pods -l app.kubernetes.io/name=site \
-                    -o jsonpath='{range .items[*]}{.status.containerStatuses[0].imageID}{"\n"}{end}' \
-                    | sed -n 's/.*@//p' | sort -u)
                   echo "registry main: $latest"
-                  echo "running: $(echo $running)"
-
-                  if [ -z "$running" ]; then
-                    echo "no running pod, nothing to compare"
-                    exit 0
-                  fi
-                  if [ "$running" = "$latest" ]; then
-                    echo "up to date"
-                    exit 0
-                  fi
-                  echo "new build, restarting"
-                  kubectl rollout restart deployment/site
-                  kubectl rollout status deployment/site --timeout=5m
+                  failed=0
+                  for app in site egress worker; do
+                    running=$(kubectl get pods -l app.kubernetes.io/name=$app \
+                      -o jsonpath='{range .items[*]}{.status.containerStatuses[0].imageID}{"\n"}{end}' \
+                      | sed -n 's/.*@//p' | sort -u)
+                    echo "$app: $(echo $running)"
+                    if [ -z "$running" ] || [ "$running" = "$latest" ]; then continue; fi
+                    echo "$app: new build, restarting"
+                    kubectl rollout restart deployment/$app
+                    kubectl rollout status deployment/$app --timeout=3m || failed=1
+                  done
+                  exit $failed
               resources:
                 requests:
                   cpu: 10m

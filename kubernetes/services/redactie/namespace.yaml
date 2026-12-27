@@ -3,4 +3,6 @@ kind: Namespace
 metadata:
   name: redactie
   annotations:
+    # Before the secrets, which come before the database (wave -1).
+    argocd.argoproj.io/sync-wave: "-2"
     hub.radunenu.com/description: GlobalNews before launch (globalnews/website); the preview site behind a login, later the panel and the worker; follows its newest build
