@@ -14,7 +14,7 @@ spec:
     metadata:
       annotations:
         # The hash of what it reads (scripts/check-config-hash): a change to site.yaml restarts it.
-        config-hash: "97da6d53a5ec"
+        config-hash: "aa17cab87e0a"
       labels:
         app.kubernetes.io/name: globalnews
     spec:

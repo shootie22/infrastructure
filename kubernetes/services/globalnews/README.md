@@ -12,6 +12,10 @@ https://globalnews.ro and https://globalnews24.ro (and their `www.`): a grey
   CNAMEs into A records with RO's address, and deSEC answers anyone who asks.
 - `middleware.yaml` lets only Cloudflare's address ranges through. Anything
   that comes straight to the origin with a globalnews Host gets a 403.
+- Nothing on the pages names radunenu.com or yeetus.net: `ro.radunenu.com` is
+  public and has the origin's address. So Rybbit's script comes from the
+  site's own `/api/`, which Caddy passes on inside the cluster (`site.yaml`).
+  Don't paste in Rybbit's own snippet, which loads it from analytics.radunenu.com.
 - No mail from globalnews.ro: null MX, `v=spf1 -all`, DMARC `p=reject`.
 
 One gap stays open: a direct TLS connection to the origin with a globalnews
@@ -38,7 +42,7 @@ account can look up the origin's address.
 - `deployment.yaml`: Caddy, one copy per site.
 - `ingress.yaml`: the four names, with a Let's Encrypt certificate per domain.
 - `middleware.yaml`: the Cloudflare-only allowlist.
-- `networkpolicy.yaml`: no egress.
+- `networkpolicy.yaml`: the pods reach only DNS and Rybbit's backend.
 
 ## Check
 

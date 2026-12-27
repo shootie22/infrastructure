@@ -37,3 +37,22 @@ spec:
         - ipBlock: {cidr: 10.42.4.1/32}
         - ipBlock: {cidr: 10.42.5.0/32}  # dell
         - ipBlock: {cidr: 10.42.5.1/32}
+---
+# globalnews passes its visitors' analytics to the backend itself, so its pages
+# don't name analytics.radunenu.com (globalnews/site.yaml). Only the backend.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: globalnews-analytics
+  namespace: rybbit
+spec:
+  podSelector:
+    matchLabels:
+      app: rybbit-backend
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: globalnews}}
+          podSelector: {matchLabels: {app.kubernetes.io/name: globalnews}}
+      ports:
+        - {protocol: TCP, port: 3001}
