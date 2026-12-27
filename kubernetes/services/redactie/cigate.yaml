@@ -1,0 +1,93 @@
+# The CI gate (globalnews/website, role "cigate"): says whether a Mac mini is
+# free of builds. The AI asks before every request and every few seconds
+# during one, and stops when the answer isn't a clear yes: a job runs or waits
+# there, one failed in the last 15 minutes (the Mac may still be working on
+# it), or the gate can't tell.
+#
+# It reads Gitea's database with a login that sees a few columns
+# (gitea/ci-gate.yaml). The worker, which handles strangers' feeds, can't
+# reach that database (networkpolicy.yaml here and in gitea).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cigate
+  namespace: redactie
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: cigate
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: cigate
+    spec:
+      priorityClassName: background
+      automountServiceAccountToken: false
+      imagePullSecrets:
+        - name: redactie-registry
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - {key: kubernetes.io/hostname, operator: In, values: [fuji, thinkcentre]}
+      tolerations:
+        - {key: node.kubernetes.io/unreachable, operator: Exists, effect: NoExecute, tolerationSeconds: 30}
+        - {key: node.kubernetes.io/not-ready, operator: Exists, effect: NoExecute, tolerationSeconds: 30}
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: cigate
+          image: git.radunenu.com/globalnews/website:main
+          imagePullPolicy: Always
+          args: ["cigate"]
+          env:
+            # name=runner:labels. The runners' names and labels are in dotfiles
+            # (minima/gitea-runner.nix) and ci-runner.
+            - name: GN_GATE_MACHINES
+              value: m4=minima-mac:macos-arm64 m1=ci-mixi:linux-arm64,linux-arm64-mixi
+            - name: GITEA_DB_PASSWORD
+              valueFrom:
+                secretKeyRef: {name: redactie-cigate-db, key: password}
+            - name: GN_GITEA_DATABASE_URL
+              value: postgres://ci_gate:$(GITEA_DB_PASSWORD)@gitea-pg-rw.gitea.svc.cluster.local:5432/gitea?sslmode=require&pool_max_conns=2
+            - name: GN_GATE_TOKEN
+              valueFrom:
+                secretKeyRef: {name: redactie-cigate, key: token}
+          ports:
+            - {name: http, containerPort: 8080}
+            - {name: internal, containerPort: 9090}
+          readinessProbe:
+            httpGet: {path: /healthz, port: internal}
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: {path: /healthz, port: internal}
+            periodSeconds: 30
+          resources:
+            requests: {cpu: 10m, memory: 24Mi}
+            limits: {memory: 96Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: cigate
+  namespace: redactie
+spec:
+  selector:
+    app.kubernetes.io/name: cigate
+  ports:
+    - name: http
+      port: 80
+      targetPort: http

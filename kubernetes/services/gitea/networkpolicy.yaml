@@ -30,6 +30,9 @@ spec:
         - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: keycloak}}
           podSelector: {matchLabels: {app: yeetus-api}}
         - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: canary}}
+        # GlobalNews's CI gate reads the job tables (ci-gate.yaml).
+        - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: redactie}}
+          podSelector: {matchLabels: {app.kubernetes.io/name: cigate}}
         - ipBlock: {cidr: 10.42.0.0/32}  # fuji
         - ipBlock: {cidr: 10.42.0.1/32}
         - ipBlock: {cidr: 10.42.1.0/32}  # thinkcentre

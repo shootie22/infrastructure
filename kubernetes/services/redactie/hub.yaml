@@ -3,10 +3,13 @@
 # fails `hub render --check`.
 keep:
 - README.md
+- cigate-secrets.sops.yaml
+- cigate.yaml
 - database.yaml
 - deployment.yaml
 - egress.yaml
 - ingress.yaml
+- measure.yaml
 - namespace.yaml
 - networkpolicy.yaml
 - oauth2-proxy.yaml

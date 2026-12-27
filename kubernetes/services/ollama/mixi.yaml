@@ -61,6 +61,10 @@ spec:
                 || echo "couldn't pull the fallback model; serving what's there"
               # The same as on minima: small enough for mixi's GPU.
               ollama pull qwen3:4b-instruct || echo "couldn't pull qwen3:4b-instruct"
+              # Finds articles about the same event for GlobalNews, 1.2 GB.
+              ollama pull bge-m3:567m || echo "couldn't pull bge-m3:567m"
+              # Candidate for GlobalNews (redactie/measure.yaml), 6 GB.
+              ollama pull gemma4:e4b-it-qat || echo "couldn't pull gemma4:e4b-it-qat"
               wait $pid
           env:
             - {name: OLLAMA_MAX_LOADED_MODELS, value: "1"}

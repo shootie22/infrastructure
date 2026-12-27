@@ -16,6 +16,11 @@ gathers news runs here too; the editors' panel (redactie.yeetus.net) comes later
   approves those proposed up to the day written there.
 - `egress.yaml`: the forwarder on the edge VPS. Every feed request goes through
   it, none from home. With it down, fetching waits.
+- `cigate.yaml`: the CI gate. The AI may use a Mac mini only while this says no
+  build runs or waits there. Reads a few columns of Gitea's job tables
+  (`../gitea/ci-gate.yaml`).
+- `measure.yaml`: two jobs, started by hand, that measure candidate models on
+  the Macs.
 - `database.yaml`: `redactie-db`, an instance in each site. The worker's login
   can't change what a source may be used for. Dumped hourly to fuji's
   `/var/lib/pg-dumps/redactie.dump`, without the rows of `item_texts` (other
@@ -29,6 +34,8 @@ gathers news runs here too; the editors' panel (redactie.yeetus.net) comes later
 - `registry-secret.sops.yaml`: the pull token for the private image, made by
   `scripts/create-redactie-registry-secret.sh`.
 
+- `cigate-secrets.sops.yaml` and `../gitea/ci-gate-db.sops.yaml`: the gate's
+  database password and token, made by `scripts/create-ci-gate-secrets.sh`.
 - `worker-secrets.sops.yaml`: the worker's database password and the forwarder's
   token, made by `scripts/create-redactie-worker-secrets.sh`.
 

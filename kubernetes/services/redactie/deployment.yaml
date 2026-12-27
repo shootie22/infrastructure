@@ -53,6 +53,7 @@ spec:
           env:
             - {name: GN_PREVIEW, value: "yes"}  # the logo and look switch
             - {name: GN_SAMPLES, value: "yes"}  # the built-in stories
+            - {name: GN_BASE_URL, value: "https://redactie-site.yeetus.net"}  # for feeds and markup
           ports:
             - {name: http, containerPort: 8080}
             - {name: internal, containerPort: 9090}
