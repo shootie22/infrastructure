@@ -3,7 +3,9 @@
 # fails `hub render --check`.
 keep:
 - README.md
+- database.yaml
 - deployment.yaml
+- egress.yaml
 - ingress.yaml
 - namespace.yaml
 - networkpolicy.yaml
@@ -13,5 +15,7 @@ keep:
 - secret.sops.yaml
 - service.yaml
 - updater.yaml
+- worker-secrets.sops.yaml
+- worker.yaml
 kind: kept
 name: redactie
