@@ -2,6 +2,8 @@
 # are and are edited in place; any file in this folder not listed here
 # fails `hub render --check`.
 keep:
+- ci-gate-db.sops.yaml
+- ci-gate.yaml
 - database.yaml
 - look.yaml
 - networkpolicy.yaml

@@ -204,3 +204,75 @@ spec:
         - ipBlock: {cidr: 10.42.4.1/32}
         - ipBlock: {cidr: 10.42.5.0/32}  # dell
         - ipBlock: {cidr: 10.42.5.1/32}
+---
+# The CI gate: asked by the worker and the measuring jobs, reaches Gitea's
+# database and nothing else.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: cigate
+  namespace: redactie
+spec:
+  podSelector:
+    matchLabels: {app.kubernetes.io/name: cigate}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - podSelector: {matchLabels: {app.kubernetes.io/name: worker}}
+        - podSelector: {matchLabels: {app.kubernetes.io/name: measure}}
+      ports:
+        - {protocol: TCP, port: 8080}
+    - from:
+        - ipBlock: {cidr: 10.42.0.0/32}  # fuji
+        - ipBlock: {cidr: 10.42.0.1/32}
+        - ipBlock: {cidr: 10.42.1.0/32}  # thinkcentre
+        - ipBlock: {cidr: 10.42.1.1/32}
+        - ipBlock: {cidr: 10.42.2.0/32}  # mixi
+        - ipBlock: {cidr: 10.42.2.1/32}
+        - ipBlock: {cidr: 10.42.3.0/32}  # minima-vm
+        - ipBlock: {cidr: 10.42.3.1/32}
+        - ipBlock: {cidr: 10.42.4.0/32}  # edge
+        - ipBlock: {cidr: 10.42.4.1/32}
+        - ipBlock: {cidr: 10.42.5.0/32}  # dell
+        - ipBlock: {cidr: 10.42.5.1/32}
+      ports:
+        - {protocol: TCP, port: 9090}
+  egress:
+    - to:
+        - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: kube-system}}
+          podSelector: {matchLabels: {k8s-app: kube-dns}}
+      ports:
+        - {protocol: UDP, port: 53}
+        - {protocol: TCP, port: 53}
+    - to:
+        - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: gitea}}
+          podSelector: {matchLabels: {cnpg.io/cluster: gitea-pg}}
+      ports:
+        - {protocol: TCP, port: 5432}
+---
+# The measuring jobs (measure.yaml): the gate and the two Ollamas.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: measure
+  namespace: redactie
+spec:
+  podSelector:
+    matchLabels: {app.kubernetes.io/name: measure}
+  policyTypes: [Ingress, Egress]
+  ingress: []
+  egress:
+    - to:
+        - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: kube-system}}
+          podSelector: {matchLabels: {k8s-app: kube-dns}}
+      ports:
+        - {protocol: UDP, port: 53}
+        - {protocol: TCP, port: 53}
+    - to:
+        - podSelector: {matchLabels: {app.kubernetes.io/name: cigate}}
+      ports:
+        - {protocol: TCP, port: 8080}
+    - to:
+        - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: ollama}}
+      ports:
+        - {protocol: TCP, port: 11434}

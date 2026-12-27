@@ -62,6 +62,14 @@ spec:
         connectionLimit: 2
         passwordSecret:
           name: gitea-pg-runner-view
+      # GlobalNews's CI gate: whether jobs run or wait, and where
+      # (ci-gate.yaml grants the columns).
+      - name: ci_gate
+        ensure: present
+        login: true
+        connectionLimit: 3
+        passwordSecret:
+          name: gitea-pg-ci-gate
 ---
 # Hourly dump into fuji's Borg folder (#32), as for the others.
 apiVersion: batch/v1

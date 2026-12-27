@@ -1,0 +1,112 @@
+# How much memory the candidate models take on each Mac mini, how fast they
+# are, and whether they survive being stopped by a build (globalnews/website
+# #58). Never run by the clock: started by hand, results in the log.
+#
+#   kubectl -n redactie create job --from=cronjob/measure-m4 measure-m4-1
+#   kubectl -n redactie logs -f job/measure-m4-1
+#
+# It goes through the CI gate, so it waits while something builds there. While
+# it runs, steamhappy's answers take longer: Ollama holds one model at a time.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: measure-m4
+  namespace: redactie
+spec:
+  schedule: "0 0 1 1 *"
+  suspend: true
+  concurrencyPolicy: Forbid
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 28800
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: measure
+        spec:
+          restartPolicy: Never
+          priorityClassName: background
+          automountServiceAccountToken: false
+          imagePullSecrets:
+            - name: redactie-registry
+          nodeSelector:
+            kubernetes.io/hostname: fuji
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65532
+            runAsGroup: 65532
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: measure
+              image: git.radunenu.com/globalnews/website:main
+              imagePullPolicy: Always
+              args: ["measure", "gemma4:e4b-it-qat", "SpeakLeash/bielik-minitron-7b-v3.0-instruct:q4_k_m", "qwen3.5:9b"]
+              env:
+                - {name: GN_MODEL_MACHINE, value: m4}
+                - {name: GN_MODEL_URL, value: "http://ollama-minima.ollama.svc.cluster.local:11434"}
+                - {name: GN_GATE_URL, value: "http://cigate"}
+                - name: GN_GATE_TOKEN
+                  valueFrom:
+                    secretKeyRef: {name: redactie-cigate, key: token}
+              resources:
+                requests: {cpu: 10m, memory: 32Mi}
+                limits: {memory: 128Mi}
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: measure-m1
+  namespace: redactie
+spec:
+  schedule: "0 0 1 1 *"
+  suspend: true
+  concurrencyPolicy: Forbid
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 28800
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: measure
+        spec:
+          restartPolicy: Never
+          priorityClassName: background
+          automountServiceAccountToken: false
+          imagePullSecrets:
+            - name: redactie-registry
+          nodeSelector:
+            kubernetes.io/hostname: fuji
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65532
+            runAsGroup: 65532
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: measure
+              image: git.radunenu.com/globalnews/website:main
+              imagePullPolicy: Always
+              args: ["measure", "gemma4:e4b-it-qat"]
+              env:
+                - {name: GN_MODEL_MACHINE, value: m1}
+                - {name: GN_MODEL_URL, value: "http://ollama-mixi.ollama.svc.cluster.local:11434"}
+                - {name: GN_GATE_URL, value: "http://cigate"}
+                - name: GN_GATE_TOKEN
+                  valueFrom:
+                    secretKeyRef: {name: redactie-cigate, key: token}
+              resources:
+                requests: {cpu: 10m, memory: 32Mi}
+                limits: {memory: 128Mi}
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
