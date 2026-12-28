@@ -1492,13 +1492,13 @@ data:
               summary: "{{ $value }} article texts are still in GlobalNews's database past their 72 hours"
               description: "The worker deletes them every 15 seconds. If it runs and they stay, stop the feeds and look at its log for \"deleting texts\"."
           - alert: GlobalNewsDatabaseBig
-            expr: globalnews_database_bytes > 3e9
+            expr: globalnews_database_bytes > 5e9
             for: 1h
             labels:
               severity: warning
             annotations:
               summary: "GlobalNews's database is {{ $value | humanize1024 }}B"
-              description: "Under 1 GB is normal. A source may be flooding it: globalnews_sources_flooding, and the report command above."
+              description: "About 2 GB is normal with a thousand sources, of the 10 there are. A source may be flooding it: globalnews_sources_flooding, and the report command above."
           - alert: GlobalNewsStoryStuck
             expr: globalnews_chosen_oldest_seconds > 4 * 3600
             for: 15m
@@ -1553,3 +1553,16 @@ data:
             annotations:
               summary: "{{ $value }} GlobalNews source(s) changed their terms"
               description: "Read what changed and decide: https://redactie.yeetus.net/surse?arata=termeni"
+          # The forecast is made twice a day, the rates are asked for every four hours, the countries'
+          # figures every month. The site shows the old ones for a while and then leaves them out.
+          - alert: GlobalNewsBesideOld
+            expr: |
+              globalnews_beside_age_seconds{what="weather"} > 26 * 3600
+              or globalnews_beside_age_seconds{what="rates"} > 24 * 3600
+              or globalnews_beside_age_seconds{what="figures"} > 70 * 86400
+            for: 1h
+            labels:
+              severity: warning
+            annotations:
+              summary: "GlobalNews: the {{ $labels.what }} are {{ $value | humanizeDuration }} old"
+              description: "The worker's log says why: kubectl -n redactie logs deployment/worker -c worker | grep 'weather and rates'. The source may have moved: NOAA for weather, the ECB for rates, the World Bank for figures."

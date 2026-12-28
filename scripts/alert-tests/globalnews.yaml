@@ -16,6 +16,9 @@ tests:
       - {series: globalnews_complaints_late, values: "0x400"}
       - {series: globalnews_sources_odd, values: "0x400"}
       - {series: globalnews_terms_changed, values: "0x400"}
+      - {series: 'globalnews_beside_age_seconds{what="weather"}', values: "43200x400"}
+      - {series: 'globalnews_beside_age_seconds{what="rates"}', values: "14400x400"}
+      - {series: 'globalnews_beside_age_seconds{what="figures"}', values: "2592000x400"}
     alert_rule_test: &quiet
       - {eval_time: 15h, alertname: GlobalNewsNothingComesIn, exp_alerts: []}
       - {eval_time: 15h, alertname: GlobalNewsFeedsFailing, exp_alerts: []}
@@ -27,6 +30,7 @@ tests:
       - {eval_time: 15h, alertname: GlobalNewsComplaintUnread, exp_alerts: []}
       - {eval_time: 15h, alertname: GlobalNewsSourceOdd, exp_alerts: []}
       - {eval_time: 15h, alertname: GlobalNewsTermsChanged, exp_alerts: []}
+      - {eval_time: 15h, alertname: GlobalNewsBesideOld, exp_alerts: []}
 
   - name: everything is wrong
     interval: 5m
@@ -35,13 +39,16 @@ tests:
       - {series: 'globalnews_feeds{state="working"}', values: "300x1200"}
       - {series: 'globalnews_feeds{state="failing"}', values: "300x1200"}
       - {series: globalnews_texts_overdue, values: "3x1200"}
-      - {series: globalnews_database_bytes, values: "4e9x1200"}
+      - {series: globalnews_database_bytes, values: "6e9x1200"}
       - {series: globalnews_chosen_oldest_seconds, values: "20000x1200"}
       - {series: globalnews_publishing, values: "1x1200"}
       - {series: globalnews_last_published_timestamp_seconds, values: "0x1200"}
       - {series: globalnews_complaints_late, values: "2x1200"}
       - {series: globalnews_sources_odd, values: "1x1200"}
       - {series: globalnews_terms_changed, values: "1x1200"}
+      - {series: 'globalnews_beside_age_seconds{what="weather"}', values: "100000x1200"}
+      - {series: 'globalnews_beside_age_seconds{what="rates"}', values: "100000x1200"}
+      - {series: 'globalnews_beside_age_seconds{what="figures"}', values: "2592000x1200"}
     promql_expr_test:
       - expr: count by (alertname) (ALERTS{alertstate="firing"})
         eval_time: 87h  # the fourth day, three in the afternoon
@@ -55,6 +62,7 @@ tests:
           - {labels: '{alertname="GlobalNewsComplaintUnread"}', value: 1}
           - {labels: '{alertname="GlobalNewsSourceOdd"}', value: 1}
           - {labels: '{alertname="GlobalNewsTermsChanged"}', value: 1}
+          - {labels: '{alertname="GlobalNewsBesideOld"}', value: 2}
       # Nobody is woken because no story came out at night.
       - {expr: 'count(ALERTS{alertname="GlobalNewsNoNewStory"})', eval_time: 75h, exp_samples: []}
 
