@@ -1553,3 +1553,16 @@ data:
             annotations:
               summary: "{{ $value }} GlobalNews source(s) changed their terms"
               description: "Read what changed and decide: https://redactie.yeetus.net/surse?arata=termeni"
+          # The forecast is made twice a day, the rates are asked for every four hours, the countries'
+          # figures every month. The site shows the old ones for a while and then leaves them out.
+          - alert: GlobalNewsBesideOld
+            expr: |
+              globalnews_beside_age_seconds{what="weather"} > 26 * 3600
+              or globalnews_beside_age_seconds{what="rates"} > 24 * 3600
+              or globalnews_beside_age_seconds{what="figures"} > 70 * 86400
+            for: 1h
+            labels:
+              severity: warning
+            annotations:
+              summary: "GlobalNews: the {{ $labels.what }} are {{ $value | humanizeDuration }} old"
+              description: "The worker's log says why: kubectl -n redactie logs deployment/worker -c worker | grep 'weather and rates'. The source may have moved: NOAA for weather, the ECB for rates, the World Bank for figures."
