@@ -1,4 +1,4 @@
-# Built by outage-page/build.py from page.html (Yeetus's apps/outage); don't edit by hand.
+# Built by outage-page/build.py from page.html (Yeetus's apps/outage) and neutral.html; don't edit by hand.
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -69,6 +69,25 @@ data:
         <div id="root"></div>
       </body>
     </html>
+  neutral.html: |
+    <!doctype html>
+    <html lang="ro">
+    <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex">
+    <meta http-equiv="refresh" content="30">
+    <title>Revenim imediat</title>
+    <style>
+    :root { color-scheme: light dark }
+    body { margin: 0; min-height: 100vh; display: grid; place-items: center; font: 1.125rem/1.5 system-ui, sans-serif; background: Canvas; color: CanvasText }
+    main { padding: 24px; max-width: 30rem }
+    h1 { margin: 0 0 8px; font-size: 2rem; line-height: 1.15 }
+    p { margin: 0 }
+    </style>
+    </head>
+    <body><main><h1>Revenim imediat</h1><p>Situl nu răspunde acum. Pagina se reîncarcă singură peste 30 de secunde.</p></main></body>
+    </html>
   default.conf.template: |
     # Built by outage-page/build.py; edit it there.
     # Browsers get the page, anything else (Matrix and Git clients, CI runners) a
@@ -86,6 +105,21 @@ data:
         dell dk;
         default "";
     }
+    # globalnews.ro is a separate project that doesn't name this network anywhere
+    # (globalnews/website #107): its addresses get a plain page, neutral.html, and
+    # neither our name nor our header.
+    map $host $outage_page {
+        default index.html;
+        "~*(^|\.)globalnews(24)?\.ro$" neutral.html;
+    }
+    map $outage_page $outage_ours {
+        default "";
+        index.html "1";
+    }
+    map $outage_page $outage_message {
+        default "No working server right now. Try again in a minute.";
+        index.html "No working server right now; Yeetus Network is moving this service to a working copy by itself. Try again in a minute.";
+    }
     server {
         listen 8080;
         server_name _;
@@ -98,7 +132,7 @@ data:
 
         add_header Cache-Control "no-store" always;
         add_header Retry-After "30" always;
-        add_header X-Yeetus-Outage "1" always;
+        add_header X-Yeetus-Outage $outage_ours always;  # left out when empty
         add_header X-Request-Id $request_id always;
 
         location = /healthz {
@@ -109,9 +143,9 @@ data:
         location / {
             default_type application/json;
             if ($outage_html = 0) {
-                return 200 '{"error":"service_unavailable","message":"No working server right now; Yeetus Network is moving this service to a working copy by itself. Try again in a minute.","request_id":"$request_id"}\n';
+                return 200 '{"error":"service_unavailable","message":"$outage_message","request_id":"$request_id"}\n';
             }
-            try_files /index.html =404;
+            try_files /$outage_page =404;
         }
         location = /index.html {
             default_type text/html;
