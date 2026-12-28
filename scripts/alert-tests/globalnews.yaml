@@ -39,7 +39,7 @@ tests:
       - {series: 'globalnews_feeds{state="working"}', values: "300x1200"}
       - {series: 'globalnews_feeds{state="failing"}', values: "300x1200"}
       - {series: globalnews_texts_overdue, values: "3x1200"}
-      - {series: globalnews_database_bytes, values: "4e9x1200"}
+      - {series: globalnews_database_bytes, values: "6e9x1200"}
       - {series: globalnews_chosen_oldest_seconds, values: "20000x1200"}
       - {series: globalnews_publishing, values: "1x1200"}
       - {series: globalnews_last_published_timestamp_seconds, values: "0x1200"}

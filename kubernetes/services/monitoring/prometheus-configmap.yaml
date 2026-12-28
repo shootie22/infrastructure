@@ -1492,13 +1492,13 @@ data:
               summary: "{{ $value }} article texts are still in GlobalNews's database past their 72 hours"
               description: "The worker deletes them every 15 seconds. If it runs and they stay, stop the feeds and look at its log for \"deleting texts\"."
           - alert: GlobalNewsDatabaseBig
-            expr: globalnews_database_bytes > 3e9
+            expr: globalnews_database_bytes > 5e9
             for: 1h
             labels:
               severity: warning
             annotations:
               summary: "GlobalNews's database is {{ $value | humanize1024 }}B"
-              description: "Under 1 GB is normal. A source may be flooding it: globalnews_sources_flooding, and the report command above."
+              description: "About 2 GB is normal with a thousand sources, of the 10 there are. A source may be flooding it: globalnews_sources_flooding, and the report command above."
           - alert: GlobalNewsStoryStuck
             expr: globalnews_chosen_oldest_seconds > 4 * 3600
             for: 15m
