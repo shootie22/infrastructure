@@ -120,7 +120,7 @@ spec:
             - {name: GN_EMBED, value: "bge-m3:567m@sha256:7907646426070047a77226ac3e684fbbe8410524f7b4a74d02837e43f2146bab"}
             - {name: GN_EMBED_MACHINE, value: m1}
             - {name: GN_EMBED_URL, value: "http://ollama-mixi.ollama.svc.cluster.local:11434"}
-            - {name: GN_MODEL, value: "gemma4:e4b-it-qat@sha256:ee665637121887cf3befff38abbb1be4ee117c7db867d97a67e29049ecd7e15f"}
+            - {name: GN_MODEL, value: "qwen3.5:9b@sha256:56671c2ab9385f9cfcb404638e32cd62d88e3501d44822208363c010179a3c90"}
             - {name: GN_MODEL_MACHINE, value: m4}
             - {name: GN_MODEL_URL, value: "http://ollama-minima.ollama.svc.cluster.local:11434"}
           ports:
