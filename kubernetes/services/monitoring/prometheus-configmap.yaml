@@ -1518,6 +1518,16 @@ data:
             annotations:
               summary: GlobalNews hasn't published anything for over 6 hours
               description: Publishing is on and it's daytime. Either nothing passes the checks, or writing is stuck (see the other alerts).
+          # Every alert here comes from the worker's own numbers, so its silence
+          # would look like good news.
+          - alert: GlobalNewsWorkerSilent
+            expr: absent(globalnews_last_item_timestamp_seconds)
+            for: 1h
+            labels:
+              severity: warning
+            annotations:
+              summary: GlobalNews's worker hasn't been heard from for an hour
+              description: "Stopped on purpose, or it can't start: kubectl -n redactie get pods, then logs deployment/worker --previous."
           # The site promises that a person reads every complaint within a day.
           - alert: GlobalNewsComplaintUnread
             expr: globalnews_complaints_late > 0

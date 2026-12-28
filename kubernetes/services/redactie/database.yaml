@@ -122,3 +122,54 @@ spec:
               hostPath:
                 path: /var/lib/pg-dumps
                 type: Directory
+---
+# Other outlets' texts go after 72 hours at most: a promise in our privacy
+# text. The worker deletes them every 15 seconds; this one does it when the
+# worker is stopped.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: redactie-forget-texts
+  namespace: redactie
+spec:
+  schedule: "17 * * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: db-dump  # the same way to the database, and no other
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 26
+            runAsGroup: 26
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: forget
+              image: ghcr.io/cloudnative-pg/postgresql:18.6@sha256:899d3ed526b659d77935dde0e6bf2d69dbbf17d3d8c6486ca8cfd04bd3c18533
+              command: ["/bin/sh", "-ec"]
+              args:
+                - |
+                  # A new pod is turned away for its first seconds (kube-router).
+                  for i in $(seq 1 30); do pg_isready -q -h redactie-db-rw && break; sleep 2; done
+                  psql -h redactie-db-rw -U globalnews -d globalnews -v ON_ERROR_STOP=1 -c "DELETE FROM item_texts WHERE delete_after <= now()"
+              env:
+                - name: PGPASSWORD
+                  valueFrom:
+                    secretKeyRef: {name: redactie-db-app, key: password}
+              resources:
+                requests: {cpu: 10m, memory: 32Mi}
+                limits: {memory: 128Mi}
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]

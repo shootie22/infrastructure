@@ -48,7 +48,8 @@ gathers news runs here too, and the editors' panel, https://redactie.yeetus.net.
   token, made by `scripts/create-redactie-worker-secrets.sh`.
 
 Stop gathering: `kubectl -n redactie scale deployment/worker --replicas=0` works
-until the next sync; for longer, set `replicas: 0` in `worker.yaml`.
+until the next sync; for longer, set `replicas: 0` in `worker.yaml`. Texts are
+still deleted on time, by the `redactie-forget-texts` job.
 
 Restore: `pg_restore --clean --if-exists -d globalnews redactie.dump`, then
 restart the worker.
