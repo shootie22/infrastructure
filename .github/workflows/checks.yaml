@@ -24,10 +24,19 @@ jobs:
           curl -sSfL https://github.com/yannh/kubeconform/releases/download/v0.7.0/kubeconform-linux-amd64.tar.gz | tar xz kubeconform
           # The .sops.yaml files too: sops encrypts only the values, so their shape
           # can be checked, and a comment sops turned into a list item breaks it.
-          find kubernetes -name '*.yaml' ! -name hub.yaml -print0 |
-            xargs -0 ./kubeconform -summary -strict -ignore-missing-schemas \
-              -schema-location default \
-              -schema-location 'https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json'
+          # GitHub limits how many schemas one machine may fetch at a time, so what
+          # came is kept and the rest is tried again.
+          mkdir -p /tmp/schemas
+          for wait in 20 60 0; do
+            find kubernetes -name '*.yaml' ! -name hub.yaml -print0 |
+              xargs -0 ./kubeconform -summary -strict -ignore-missing-schemas -cache /tmp/schemas \
+                -schema-location default \
+                -schema-location 'https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json' \
+                > /tmp/kubeconform.log && break
+            if [ "$wait" = 0 ] || ! grep -q "failed downloading schema" /tmp/kubeconform.log; then cat /tmp/kubeconform.log; exit 1; fi
+            sleep "$wait"
+          done
+          tail -1 /tmp/kubeconform.log
       - name: Every database declares where it belongs
         run: pip install pyyaml && python3 scripts/check-placement
       # At most a few workloads restart per merge (#457).
