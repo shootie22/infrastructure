@@ -78,3 +78,33 @@ spec:
                 name: oauth2-proxy
                 port:
                   number: 80
+---
+# redactie.yeetus.net: the panel. No login middleware here: the panel asks for
+# it itself and needs more than the others, a second factor (panel.yaml).
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: panel
+  namespace: redactie
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+    cert-manager.io/private-key-algorithm: ECDSA
+    cert-manager.io/private-key-size: "384"
+    cert-manager.io/private-key-rotation-policy: Always
+spec:
+  ingressClassName: traefik
+  tls:
+    - hosts:
+        - redactie.yeetus.net
+      secretName: redactie-yeetus-net-tls
+  rules:
+    - host: redactie.yeetus.net
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: panel
+                port:
+                  number: 80

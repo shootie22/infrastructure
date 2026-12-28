@@ -109,6 +109,9 @@ spec:
                 # (redactie-site-client.sops.yaml).
                 - secretRef:
                     name: keycloak-config-cli-redactie-site
+                # REDACTIE_OIDC_SECRET, the same way (redactie-client.sops.yaml).
+                - secretRef:
+                    name: keycloak-config-cli-redactie
               resources:
                 requests:
                   cpu: 100m

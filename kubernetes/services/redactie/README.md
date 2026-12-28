@@ -3,7 +3,7 @@
 The preview of GlobalNews (repo globalnews/website) at
 https://redactie-site.yeetus.net. The public domains stay on
 [globalnews](../globalnews), the "În curând" page, until launch. The worker that
-gathers news runs here too; the editors' panel (redactie.yeetus.net) comes later.
+gathers news runs here too, and the editors' panel, https://redactie.yeetus.net.
 
 - `deployment.yaml`: the site, one copy. It shows nine sample stories that are
   part of the image and has a switch between the logos and the two looks. No
@@ -11,6 +11,12 @@ gathers news runs here too; the editors' panel (redactie.yeetus.net) comes later
 - `oauth2-proxy.yaml`, `ingress.yaml`: every request needs a login from the
   `globalnews` group in network-yeetus. The client is `redactie-site` in
   `keycloak/realms.yaml`, with its own gate.
+- `panel.yaml`: where the editors work. It signs people in itself through the
+  client `redactie` in `keycloak/realms.yaml` and takes nobody without a second
+  factor. Editors are the `globalnews` group; `globalnews-admins` may also change
+  the rules. Secrets: `panel-secrets.sops.yaml` and
+  `../keycloak/redactie-client.sops.yaml`, made by
+  `scripts/create-redactie-panel-secrets.sh`.
 - `worker.yaml`: asks 600 or so feeds when they're due and keeps the headlines.
   Publishes nothing. On start it also updates the tables, adds new sources and
   approves those proposed up to the day written there.
