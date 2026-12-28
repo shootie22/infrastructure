@@ -687,7 +687,7 @@ data:
       # in redactie-site-client.sops.yaml and, same value,
       # redactie/secret.sops.yaml (scripts/create-redactie-secrets.sh).
       - clientId: redactie-site
-        name: GlobalNews
+        name: Previzualizare
         description: redactie-site.yeetus.net
         enabled: true
         publicClient: false
@@ -714,7 +714,7 @@ data:
       # PKCE. It takes nobody without the second factor (acr 2), whatever this
       # flow does; "gate redactie" is what asks for it.
       - clientId: redactie
-        name: GlobalNews
+        name: Redacție
         description: redactie.yeetus.net
         enabled: true
         publicClient: false
