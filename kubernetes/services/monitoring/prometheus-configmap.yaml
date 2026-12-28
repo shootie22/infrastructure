@@ -1509,8 +1509,8 @@ data:
               description: "The M4 is building, switched off, or its Ollama doesn't answer. A long build is no fault: stories wait for those. kubectl -n redactie logs deployment/worker --tail=50 says which."
           - alert: GlobalNewsNoNewStory
             expr: |
-              globalnews_publishing == 1
-              and time() - globalnews_last_published_timestamp_seconds > 6 * 3600
+              min_over_time(globalnews_publishing[6h]) == 1
+              unless time() - globalnews_last_published_timestamp_seconds <= 6 * 3600
               and on () hour() >= 12 < 20
             for: 15m
             labels:
