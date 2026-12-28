@@ -26,7 +26,9 @@ spec:
         - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: loom}}
           podSelector: {matchLabels: {app.kubernetes.io/name: loom-agent}}
         - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: steamhappy}}
-        # GlobalNews: the jobs that measure models. Its worker comes later.
+        # GlobalNews: its worker and the jobs that measure models.
+        - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: redactie}}
+          podSelector: {matchLabels: {app.kubernetes.io/name: worker}}
         - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: redactie}}
           podSelector: {matchLabels: {app.kubernetes.io/name: measure}}
         - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: redactie}}
