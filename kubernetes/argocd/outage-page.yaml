@@ -4,6 +4,8 @@
 # once the service answers. API clients get a line of JSON. The page is
 # Yeetus's own, in the real theme (git.yeetus.net/radu/yeetus, apps/outage);
 # outage-page/build.py turns a build of it into outage-page-configmap.yaml.
+# globalnews.ro and globalnews24.ro get a plain page without our name
+# (outage-page/neutral.html).
 #
 # Everything here is in kube-system and in this Argo app, next to Traefik's
 # config that uses it, and synced first (wave -1): an entry point naming a
@@ -32,7 +34,7 @@ spec:
         app: outage-page
       annotations:
         # Bump with outage-page-configmap.yaml: nginx reads it at start.
-        page-revision: "2"
+        page-revision: "3"
     spec:
       priorityClassName: platform-critical
       automountServiceAccountToken: false
@@ -81,6 +83,7 @@ spec:
             capabilities: {drop: [ALL]}
           volumeMounts:
             - {name: page, mountPath: /page/index.html, subPath: index.html, readOnly: true}
+            - {name: page, mountPath: /page/neutral.html, subPath: neutral.html, readOnly: true}
             - {name: page, mountPath: /etc/nginx/templates/default.conf.template, subPath: default.conf.template, readOnly: true}
             # The image's start script writes the config from the template here.
             - {name: conf, mountPath: /etc/nginx/conf.d}

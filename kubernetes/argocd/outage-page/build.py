@@ -47,6 +47,21 @@ map $node $site {
     dell dk;
     default "";
 }
+# globalnews.ro is a separate project that doesn't name this network anywhere
+# (globalnews/website #107): its addresses get a plain page, neutral.html, and
+# neither our name nor our header.
+map $host $outage_page {
+    default index.html;
+    "~*(^|\.)globalnews(24)?\.ro$" neutral.html;
+}
+map $outage_page $outage_ours {
+    default "";
+    index.html "1";
+}
+map $outage_page $outage_message {
+    default "No working server right now. Try again in a minute.";
+    index.html "No working server right now; Yeetus Network is moving this service to a working copy by itself. Try again in a minute.";
+}
 server {
     listen 8080;
     server_name _;
@@ -59,7 +74,7 @@ server {
 
     add_header Cache-Control "no-store" always;
     add_header Retry-After "30" always;
-    add_header X-Yeetus-Outage "1" always;
+    add_header X-Yeetus-Outage $outage_ours always;  # left out when empty
     add_header X-Request-Id $request_id always;
 
     location = /healthz {
@@ -70,9 +85,9 @@ server {
     location / {
         default_type application/json;
         if ($outage_html = 0) {
-            return 200 '{"error":"service_unavailable","message":"No working server right now; Yeetus Network is moving this service to a working copy by itself. Try again in a minute.","request_id":"$request_id"}\n';
+            return 200 '{"error":"service_unavailable","message":"$outage_message","request_id":"$request_id"}\n';
         }
-        try_files /index.html =404;
+        try_files /$outage_page =404;
     }
     location = /index.html {
         default_type text/html;
@@ -101,7 +116,7 @@ def build():
     # SSI's date format, before anything is echoed.
     page = page.replace("<html", '<!--# config timefmt="%Y-%m-%d %H:%M:%S UTC" --><html', 1)
     return (
-        "# Built by outage-page/build.py from page.html (Yeetus's apps/outage); don't edit by hand.\n"
+        "# Built by outage-page/build.py from page.html (Yeetus's apps/outage) and neutral.html; don't edit by hand.\n"
         "apiVersion: v1\n"
         "kind: ConfigMap\n"
         "metadata:\n"
@@ -113,6 +128,7 @@ def build():
         "    argocd.argoproj.io/sync-options: ServerSideApply=true\n"
         "data:\n"
         "  index.html: |\n" + indent(page) +
+        "  neutral.html: |\n" + indent((HERE / "neutral.html").read_text()) +
         "  default.conf.template: |\n" + indent(NGINX)
     )
 
