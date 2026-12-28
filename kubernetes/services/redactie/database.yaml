@@ -73,7 +73,7 @@ spec:
 ---
 # Hourly dump into fuji's Borg folder (#32), as for the others, but without
 # the rows of item_texts: those are other outlets' words, deleted within 72
-# hours, and Borg keeps its archives for months.
+# hours, and Borg keeps its archives for months. Nor who is signed in to the panel.
 apiVersion: batch/v1
 kind: CronJob
 metadata:
@@ -107,7 +107,7 @@ spec:
                   for i in $(seq 1 30); do pg_isready -q -h redactie-db-ro && break; sleep 2; done
                   host=redactie-db-ro
                   pg_isready -q -h $host || host=redactie-db-r
-                  pg_dump -h $host -U globalnews -d globalnews -Fc --exclude-table-data=item_texts --exclude-table-data=item_vectors -f /backup/redactie.dump.tmp
+                  pg_dump -h $host -U globalnews -d globalnews -Fc --exclude-table-data=item_texts --exclude-table-data=item_vectors --exclude-table-data=panel_sessions -f /backup/redactie.dump.tmp
                   mv /backup/redactie.dump.tmp /backup/redactie.dump
               env:
                 - name: PGPASSWORD

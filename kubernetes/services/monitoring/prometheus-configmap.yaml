@@ -1518,3 +1518,28 @@ data:
             annotations:
               summary: GlobalNews hasn't published anything for over 6 hours
               description: Publishing is on and it's daytime. Either nothing passes the checks, or writing is stuck (see the other alerts).
+          # The site promises that a person reads every complaint within a day.
+          - alert: GlobalNewsComplaintUnread
+            expr: globalnews_complaints_late > 0
+            for: 5m
+            labels:
+              severity: critical
+            annotations:
+              summary: "{{ $value }} complaint(s) to GlobalNews unread for over a day"
+              description: "Somebody says a story is wrong or harms them. Read it in the panel: https://redactie.yeetus.net/sesizari"
+          - alert: GlobalNewsSourceOdd
+            expr: globalnews_sources_odd > 0
+            for: 12h
+            labels:
+              severity: warning
+            annotations:
+              summary: "{{ $value }} GlobalNews source(s) set aside for writing about something else"
+              description: "Often a hacked site. Nothing is used from it until somebody looks: https://redactie.yeetus.net/surse?arata=cad"
+          - alert: GlobalNewsTermsChanged
+            expr: globalnews_terms_changed > 0
+            for: 3d
+            labels:
+              severity: warning
+            annotations:
+              summary: "{{ $value }} GlobalNews source(s) changed their terms"
+              description: "Read what changed and decide: https://redactie.yeetus.net/surse?arata=termeni"
