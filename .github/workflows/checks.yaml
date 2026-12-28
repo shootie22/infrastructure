@@ -59,6 +59,10 @@ jobs:
           image=$(grep -ho 'quay.io/prometheus/prometheus:[^ ]*' kubernetes/services/monitoring/*.yaml | head -1)
           docker run --rm -v /tmp/prom:/prom:ro -v /tmp/dashboard-queries.yaml:/q.yaml:ro --entrypoint sh "$image" -c \
             'promtool check rules /prom/*.rules /q.yaml && cd /prom && promtool check config --syntax-only prometheus.yml'
+          # What must fire does, what must not doesn't. The tests sit outside
+          # kubernetes/, where Argo would take them for manifests.
+          docker run --rm -v /tmp/prom:/prom:ro -v "$PWD/scripts/alert-tests:/tests:ro" --entrypoint sh "$image" -c \
+            'mkdir /tmp/t && cp /prom/*.rules /tests/*.yaml /tmp/t && cd /tmp/t && promtool test rules *.yaml'
 
   hub:
     runs-on: ubuntu-latest

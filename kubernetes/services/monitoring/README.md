@@ -57,6 +57,10 @@ nix-shell -p python3Packages.pyyaml --run \
 Prometheus configuration and both rule files must also be checked using the
 `promtool` version shipped with Prometheus 3.9.1.
 
+`scripts/alert-tests/` feeds made-up numbers to alert rules and says which must
+fire (`promtool test rules`). To run them, copy the extracted `.rules` files
+(`--prometheus-files-output`) beside them.
+
 ## Added telemetry
 
 - Traefik's existing Prometheus endpoint is exposed through a dedicated,

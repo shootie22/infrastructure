@@ -1,9 +1,10 @@
 # GlobalNews's data: sources, feeds, gathered headlines, the job queue, later
-# the stories. Three logins: "globalnews" owns the tables (migrations, importing
+# the stories. Four logins: "globalnews" owns the tables (migrations, importing
 # and approving sources), "globalnews_worker" is what the worker runs as. The
 # worker reads feeds from strangers, so its login can't change what a source
 # may be used for (globalnews/website, internal/db/grants.go). "globalnews_panel" is the
-# editors' panel: only it can write as a person.
+# editors' panel: only it can write as a person. "globalnews_web" is the site:
+# it reads what is published and can drop in complaints, nothing else.
 apiVersion: postgresql.cnpg.io/v1
 kind: Cluster
 metadata:
@@ -47,6 +48,12 @@ spec:
         connectionLimit: 20
         passwordSecret:
           name: redactie-panel-db
+      - name: globalnews_web
+        ensure: present
+        login: true
+        connectionLimit: 20
+        passwordSecret:
+          name: redactie-site-db
   resources:
     requests: {cpu: 25m, memory: 256Mi}
     limits: {memory: 1Gi}
@@ -66,7 +73,7 @@ spec:
 ---
 # Hourly dump into fuji's Borg folder (#32), as for the others, but without
 # the rows of item_texts: those are other outlets' words, deleted within 72
-# hours, and Borg keeps its archives for months.
+# hours, and Borg keeps its archives for months. Nor who is signed in to the panel.
 apiVersion: batch/v1
 kind: CronJob
 metadata:
@@ -100,7 +107,7 @@ spec:
                   for i in $(seq 1 30); do pg_isready -q -h redactie-db-ro && break; sleep 2; done
                   host=redactie-db-ro
                   pg_isready -q -h $host || host=redactie-db-r
-                  pg_dump -h $host -U globalnews -d globalnews -Fc --exclude-table-data=item_texts --exclude-table-data=item_vectors -f /backup/redactie.dump.tmp
+                  pg_dump -h $host -U globalnews -d globalnews -Fc --exclude-table-data=item_texts --exclude-table-data=item_vectors --exclude-table-data=panel_sessions -f /backup/redactie.dump.tmp
                   mv /backup/redactie.dump.tmp /backup/redactie.dump
               env:
                 - name: PGPASSWORD
@@ -115,3 +122,54 @@ spec:
               hostPath:
                 path: /var/lib/pg-dumps
                 type: Directory
+---
+# Other outlets' texts go after 72 hours at most: a promise in our privacy
+# text. The worker deletes them every 15 seconds; this one does it when the
+# worker is stopped.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: redactie-forget-texts
+  namespace: redactie
+spec:
+  schedule: "17 * * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: db-dump  # the same way to the database, and no other
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 26
+            runAsGroup: 26
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: forget
+              image: ghcr.io/cloudnative-pg/postgresql:18.6@sha256:899d3ed526b659d77935dde0e6bf2d69dbbf17d3d8c6486ca8cfd04bd3c18533
+              command: ["/bin/sh", "-ec"]
+              args:
+                - |
+                  # A new pod is turned away for its first seconds (kube-router).
+                  for i in $(seq 1 30); do pg_isready -q -h redactie-db-rw && break; sleep 2; done
+                  psql -h redactie-db-rw -U globalnews -d globalnews -v ON_ERROR_STOP=1 -c "DELETE FROM item_texts WHERE delete_after <= now()"
+              env:
+                - name: PGPASSWORD
+                  valueFrom:
+                    secretKeyRef: {name: redactie-db-app, key: password}
+              resources:
+                requests: {cpu: 10m, memory: 32Mi}
+                limits: {memory: 128Mi}
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]

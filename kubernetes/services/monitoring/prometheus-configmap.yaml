@@ -1509,8 +1509,8 @@ data:
               description: "The M4 is building, switched off, or its Ollama doesn't answer. A long build is no fault: stories wait for those. kubectl -n redactie logs deployment/worker --tail=50 says which."
           - alert: GlobalNewsNoNewStory
             expr: |
-              globalnews_publishing == 1
-              and time() - globalnews_last_published_timestamp_seconds > 6 * 3600
+              min_over_time(globalnews_publishing[6h]) == 1
+              unless time() - globalnews_last_published_timestamp_seconds <= 6 * 3600
               and on () hour() >= 12 < 20
             for: 15m
             labels:
@@ -1518,3 +1518,38 @@ data:
             annotations:
               summary: GlobalNews hasn't published anything for over 6 hours
               description: Publishing is on and it's daytime. Either nothing passes the checks, or writing is stuck (see the other alerts).
+          # Every alert here comes from the worker's own numbers, so its silence
+          # would look like good news.
+          - alert: GlobalNewsWorkerSilent
+            expr: absent(globalnews_last_item_timestamp_seconds)
+            for: 1h
+            labels:
+              severity: warning
+            annotations:
+              summary: GlobalNews's worker hasn't been heard from for an hour
+              description: "Stopped on purpose, or it can't start: kubectl -n redactie get pods, then logs deployment/worker --previous."
+          # The site promises that a person reads every complaint within a day.
+          - alert: GlobalNewsComplaintUnread
+            expr: globalnews_complaints_late > 0
+            for: 5m
+            labels:
+              severity: critical
+            annotations:
+              summary: "{{ $value }} complaint(s) to GlobalNews unread for over a day"
+              description: "Somebody says a story is wrong or harms them. Read it in the panel: https://redactie.yeetus.net/sesizari"
+          - alert: GlobalNewsSourceOdd
+            expr: globalnews_sources_odd > 0
+            for: 12h
+            labels:
+              severity: warning
+            annotations:
+              summary: "{{ $value }} GlobalNews source(s) set aside for writing about something else"
+              description: "Often a hacked site. Nothing is used from it until somebody looks: https://redactie.yeetus.net/surse?arata=cad"
+          - alert: GlobalNewsTermsChanged
+            expr: globalnews_terms_changed > 0
+            for: 3d
+            labels:
+              severity: warning
+            annotations:
+              summary: "{{ $value }} GlobalNews source(s) changed their terms"
+              description: "Read what changed and decide: https://redactie.yeetus.net/surse?arata=termeni"

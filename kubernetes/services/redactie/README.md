@@ -5,9 +5,11 @@ https://redactie-site.yeetus.net. The public domains stay on
 [globalnews](../globalnews), the "În curând" page, until launch. The worker that
 gathers news runs here too, and the editors' panel, https://redactie.yeetus.net.
 
-- `deployment.yaml`: the site, one copy. It shows nine sample stories that are
-  part of the image and has a switch between the logos and the two looks. No
-  database, no secrets, no network out.
+- `deployment.yaml`: the site, one copy. It shows sample stories that are part of
+  the image and has a switch, "Variante", for what isn't decided yet, also between
+  the samples and the published stories in the database. Its login reads those and
+  drops in complaints. Password: `site-db-secret.sops.yaml`, made by
+  `scripts/create-redactie-site-db-secret.sh`.
 - `oauth2-proxy.yaml`, `ingress.yaml`: every request needs a login from the
   `globalnews` group in network-yeetus. The client is `redactie-site` in
   `keycloak/realms.yaml`, with its own gate.
@@ -31,8 +33,8 @@ gathers news runs here too, and the editors' panel, https://redactie.yeetus.net.
   can't change what a source may be used for. Dumped hourly to fuji's
   `/var/lib/pg-dumps/redactie.dump`, without the rows of `item_texts` (other
   outlets' words, which may not outlive 72 hours).
-- `updater.yaml`: fast lane. Every push to main in globalnews/website builds
-  `:main`, and this restarts everything onto it within 5 minutes.
+- `updater.yaml`: fast lane. A version tag in globalnews/website, once or twice a
+  day, builds `:main`, and this restarts everything onto it within 5 minutes.
 - `networkpolicy.yaml`: only Traefik and the nodes reach the site; the worker
   reaches only its database and the forwarder; the forwarder only the internet.
 - `secret.sops.yaml` and `../keycloak/redactie-site-client.sops.yaml`: the login's
@@ -46,7 +48,8 @@ gathers news runs here too, and the editors' panel, https://redactie.yeetus.net.
   token, made by `scripts/create-redactie-worker-secrets.sh`.
 
 Stop gathering: `kubectl -n redactie scale deployment/worker --replicas=0` works
-until the next sync; for longer, set `replicas: 0` in `worker.yaml`.
+until the next sync; for longer, set `replicas: 0` in `worker.yaml`. Texts are
+still deleted on time, by the `redactie-forget-texts` job.
 
 Restore: `pg_restore --clean --if-exists -d globalnews redactie.dump`, then
 restart the worker.

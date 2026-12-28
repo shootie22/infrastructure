@@ -1,0 +1,85 @@
+# Which GlobalNews alerts fire, and when. Time starts at 1970-01-01 00:00 UTC.
+rule_files: [globalnews.rules]
+evaluation_interval: 1m
+tests:
+  - name: everything is fine
+    interval: 5m
+    input_series:
+      - {series: globalnews_last_item_timestamp_seconds, values: "0+300x400"}
+      - {series: 'globalnews_feeds{state="working"}', values: "600x400"}
+      - {series: 'globalnews_feeds{state="failing"}', values: "60x400"}
+      - {series: globalnews_texts_overdue, values: "0x400"}
+      - {series: globalnews_database_bytes, values: "8e8x400"}
+      - {series: globalnews_chosen_oldest_seconds, values: "1200x400"}
+      - {series: globalnews_publishing, values: "1x400"}
+      - {series: globalnews_last_published_timestamp_seconds, values: "0+300x400"}
+      - {series: globalnews_complaints_late, values: "0x400"}
+      - {series: globalnews_sources_odd, values: "0x400"}
+      - {series: globalnews_terms_changed, values: "0x400"}
+    alert_rule_test: &quiet
+      - {eval_time: 15h, alertname: GlobalNewsNothingComesIn, exp_alerts: []}
+      - {eval_time: 15h, alertname: GlobalNewsFeedsFailing, exp_alerts: []}
+      - {eval_time: 15h, alertname: GlobalNewsTextsNotDeleted, exp_alerts: []}
+      - {eval_time: 15h, alertname: GlobalNewsDatabaseBig, exp_alerts: []}
+      - {eval_time: 15h, alertname: GlobalNewsStoryStuck, exp_alerts: []}
+      - {eval_time: 15h, alertname: GlobalNewsNoNewStory, exp_alerts: []}
+      - {eval_time: 15h, alertname: GlobalNewsWorkerSilent, exp_alerts: []}
+      - {eval_time: 15h, alertname: GlobalNewsComplaintUnread, exp_alerts: []}
+      - {eval_time: 15h, alertname: GlobalNewsSourceOdd, exp_alerts: []}
+      - {eval_time: 15h, alertname: GlobalNewsTermsChanged, exp_alerts: []}
+
+  - name: everything is wrong
+    interval: 5m
+    input_series:
+      - {series: globalnews_last_item_timestamp_seconds, values: "0x1200"}
+      - {series: 'globalnews_feeds{state="working"}', values: "300x1200"}
+      - {series: 'globalnews_feeds{state="failing"}', values: "300x1200"}
+      - {series: globalnews_texts_overdue, values: "3x1200"}
+      - {series: globalnews_database_bytes, values: "4e9x1200"}
+      - {series: globalnews_chosen_oldest_seconds, values: "20000x1200"}
+      - {series: globalnews_publishing, values: "1x1200"}
+      - {series: globalnews_last_published_timestamp_seconds, values: "0x1200"}
+      - {series: globalnews_complaints_late, values: "2x1200"}
+      - {series: globalnews_sources_odd, values: "1x1200"}
+      - {series: globalnews_terms_changed, values: "1x1200"}
+    promql_expr_test:
+      - expr: count by (alertname) (ALERTS{alertstate="firing"})
+        eval_time: 87h  # the fourth day, three in the afternoon
+        exp_samples:
+          - {labels: '{alertname="GlobalNewsNothingComesIn"}', value: 1}
+          - {labels: '{alertname="GlobalNewsFeedsFailing"}', value: 1}
+          - {labels: '{alertname="GlobalNewsTextsNotDeleted"}', value: 1}
+          - {labels: '{alertname="GlobalNewsDatabaseBig"}', value: 1}
+          - {labels: '{alertname="GlobalNewsStoryStuck"}', value: 1}
+          - {labels: '{alertname="GlobalNewsNoNewStory"}', value: 1}
+          - {labels: '{alertname="GlobalNewsComplaintUnread"}', value: 1}
+          - {labels: '{alertname="GlobalNewsSourceOdd"}', value: 1}
+          - {labels: '{alertname="GlobalNewsTermsChanged"}', value: 1}
+      # Nobody is woken because no story came out at night.
+      - {expr: 'count(ALERTS{alertname="GlobalNewsNoNewStory"})', eval_time: 75h, exp_samples: []}
+
+  - name: publishing was just turned on, for the first time
+    interval: 5m
+    input_series:
+      - {series: globalnews_last_item_timestamp_seconds, values: "0+300x400"}
+      - {series: globalnews_publishing, values: "0x155 1x245"}  # on at 13:00
+    promql_expr_test:
+      - {expr: 'count(ALERTS{alertname="GlobalNewsNoNewStory"})', eval_time: 15h, exp_samples: []}
+      - {expr: 'count(ALERTS{alertname="GlobalNewsNoNewStory", alertstate="firing"})', eval_time: 19h30m, exp_samples: [{value: 1}]}
+
+  - name: publishing is off
+    interval: 5m
+    input_series:
+      - {series: globalnews_last_item_timestamp_seconds, values: "0+300x400"}
+      - {series: globalnews_publishing, values: "0x400"}
+      - {series: globalnews_last_published_timestamp_seconds, values: "0x400"}
+    promql_expr_test:
+      - {expr: 'count(ALERTS)', eval_time: 15h, exp_samples: []}
+
+  - name: the worker is gone
+    interval: 5m
+    input_series:
+      - {series: globalnews_last_item_timestamp_seconds, values: "0+300x12 _x100"}
+    promql_expr_test:
+      - {expr: 'count(ALERTS{alertname="GlobalNewsWorkerSilent", alertstate="firing"})', eval_time: 1h50m, exp_samples: []}
+      - {expr: 'count(ALERTS{alertname="GlobalNewsWorkerSilent", alertstate="firing"})', eval_time: 2h15m, exp_samples: [{value: 1}]}
