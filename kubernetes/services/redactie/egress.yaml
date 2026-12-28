@@ -45,6 +45,10 @@ spec:
             - name: GN_EGRESS_TOKEN
               valueFrom:
                 secretKeyRef: {name: redactie-egress, key: token}
+            # Our own machines, looked up again every five minutes: somebody
+            # who has the worker must not reach them from here. Only names that
+            # lead to our machines: a Cloudflare address is shared with outlets.
+            - {name: GN_EGRESS_REFUSE, value: "edge.radunenu.com ro.radunenu.com"}
           ports:
             - {name: proxy, containerPort: 3128}
             - {name: internal, containerPort: 9090}
