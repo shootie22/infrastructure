@@ -60,6 +60,8 @@ spec:
               value: postgres://globalnews:$(OWNER_PASSWORD)@redactie-db-rw:5432/globalnews?sslmode=verify-full&sslrootcert=/db-ca/ca.crt
             - name: GN_WORKER_ROLE
               value: globalnews_worker
+            - name: GN_PANEL_ROLE
+              value: globalnews_panel
           volumeMounts: &ca
             - {name: db-ca, mountPath: /db-ca, readOnly: true}
           resources: &small

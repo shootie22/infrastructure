@@ -13,6 +13,8 @@ keep:
 - namespace.yaml
 - networkpolicy.yaml
 - oauth2-proxy.yaml
+- panel-secrets.sops.yaml
+- panel.yaml
 - pdb.yaml
 - registry-secret.sops.yaml
 - secret.sops.yaml

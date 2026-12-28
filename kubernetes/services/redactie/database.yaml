@@ -1,8 +1,9 @@
 # GlobalNews's data: sources, feeds, gathered headlines, the job queue, later
-# the stories. Two logins: "globalnews" owns the tables (migrations, importing
+# the stories. Three logins: "globalnews" owns the tables (migrations, importing
 # and approving sources), "globalnews_worker" is what the worker runs as. The
 # worker reads feeds from strangers, so its login can't change what a source
-# may be used for (globalnews/website, internal/db/grants.go).
+# may be used for (globalnews/website, internal/db/grants.go). "globalnews_panel" is the
+# editors' panel: only it can write as a person.
 apiVersion: postgresql.cnpg.io/v1
 kind: Cluster
 metadata:
@@ -40,6 +41,12 @@ spec:
         connectionLimit: 20
         passwordSecret:
           name: redactie-worker-db
+      - name: globalnews_panel
+        ensure: present
+        login: true
+        connectionLimit: 20
+        passwordSecret:
+          name: redactie-panel-db
   resources:
     requests: {cpu: 25m, memory: 256Mi}
     limits: {memory: 1Gi}

@@ -709,6 +709,40 @@ data:
               access.token.claim: "true"
         authenticationFlowBindingOverrides:
           browser: gate redactie-site
+      # redactie.yeetus.net (kubernetes/services/redactie/panel.yaml): the
+      # GlobalNews editors' panel, which signs people in itself. Confidential,
+      # PKCE. It takes nobody without the second factor (acr 2), whatever this
+      # flow does; "gate redactie" is what asks for it.
+      - clientId: redactie
+        name: GlobalNews
+        description: redactie.yeetus.net
+        enabled: true
+        publicClient: false
+        secret: $(env:REDACTIE_OIDC_SECRET)
+        standardFlowEnabled: true
+        directAccessGrantsEnabled: false
+        redirectUris: ["https://redactie.yeetus.net/intrat"]
+        webOrigins: []
+        attributes:
+          pkce.code.challenge.method: S256
+          post.logout.redirect.uris: "https://redactie.yeetus.net/iesit"
+          acr.loa.map: '{"1":"1","2":"2"}'
+          default.acr.values: "2"
+        protocolMappers:
+          # The panel reads its roles from a flat list in the ID token.
+          - name: roles
+            protocol: openid-connect
+            protocolMapper: oidc-usermodel-client-role-mapper
+            config:
+              usermodel.clientRoleMapping.clientId: redactie
+              claim.name: roles
+              jsonType.label: String
+              multivalued: "true"
+              id.token.claim: "true"
+              access.token.claim: "false"
+              userinfo.token.claim: "false"
+        authenticationFlowBindingOverrides:
+          browser: gate redactie
     roles:
       client:
         audiobookshelf:
@@ -753,6 +787,13 @@ data:
         redactie-site:
           - name: access
             description: May see GlobalNews before launch
+        redactie:
+          - name: access
+            description: May sign in to the GlobalNews panel
+          - name: redactor
+            description: May publish, edit and check stories
+          - name: admin
+            description: May also change the rules and what sources may be used for
     authenticatorConfig:
       - alias: audiobookshelf no access
         config: {condUserRole: audiobookshelf.access, negate: "true"}
@@ -797,6 +838,14 @@ data:
       - alias: redactie-site no access
         config: {condUserRole: redactie-site.access, negate: "true"}
       - alias: redactie-site deny
+        config: {denyErrorMessage: yeetusNoAccess}
+      - alias: redactie level 1
+        config: {loa-condition-level: "1", loa-max-age: "43200"}
+      - alias: redactie level 2
+        config: {loa-condition-level: "2", loa-max-age: "43200"}
+      - alias: redactie no access
+        config: {condUserRole: redactie.access, negate: "true"}
+      - alias: redactie deny
         config: {denyErrorMessage: yeetusNoAccess}
     # Each gated app: Keycloak's browser flow, then "no access role, no entry"
     # (docs/ha/keycloak-sso.md, "Who gets into which app").
@@ -1197,6 +1246,53 @@ data:
         authenticationExecutions:
           - {authenticator: conditional-user-role, authenticatorConfig: redactie-site no access, requirement: REQUIRED, priority: 10}
           - {authenticator: deny-access-authenticator, authenticatorConfig: redactie-site deny, requirement: REQUIRED, priority: 20}
+      # The panel can publish, so it needs more than the others: password and
+      # second factor, each asked for again when it's older than 12 hours, and
+      # both whenever the panel says so (max_age=0). Someone without an
+      # authenticator app is made to set one up.
+      - alias: gate redactie
+        description: Password and second factor, then only with redactie's access role
+        providerId: basic-flow
+        topLevel: true
+        builtIn: false
+        authenticationExecutions:
+          - {flowAlias: gate redactie sign in, requirement: REQUIRED, priority: 10, autheticatorFlow: true}
+          - {flowAlias: gate redactie check, requirement: CONDITIONAL, priority: 20, autheticatorFlow: true}
+      - alias: gate redactie sign in
+        providerId: basic-flow
+        topLevel: false
+        builtIn: false
+        authenticationExecutions:
+          - {authenticator: auth-cookie, requirement: ALTERNATIVE, priority: 10}
+          - {flowAlias: gate redactie forms, requirement: ALTERNATIVE, priority: 20, autheticatorFlow: true}
+      - alias: gate redactie forms
+        providerId: basic-flow
+        topLevel: false
+        builtIn: false
+        authenticationExecutions:
+          - {flowAlias: gate redactie password, requirement: CONDITIONAL, priority: 10, autheticatorFlow: true}
+          - {flowAlias: gate redactie second, requirement: CONDITIONAL, priority: 20, autheticatorFlow: true}
+      - alias: gate redactie password
+        providerId: basic-flow
+        topLevel: false
+        builtIn: false
+        authenticationExecutions:
+          - {authenticator: conditional-level-of-authentication, authenticatorConfig: redactie level 1, requirement: REQUIRED, priority: 10}
+          - {authenticator: auth-username-password-form, requirement: REQUIRED, priority: 20}
+      - alias: gate redactie second
+        providerId: basic-flow
+        topLevel: false
+        builtIn: false
+        authenticationExecutions:
+          - {authenticator: conditional-level-of-authentication, authenticatorConfig: redactie level 2, requirement: REQUIRED, priority: 10}
+          - {authenticator: auth-otp-form, requirement: REQUIRED, priority: 20}
+      - alias: gate redactie check
+        providerId: basic-flow
+        topLevel: false
+        builtIn: false
+        authenticationExecutions:
+          - {authenticator: conditional-user-role, authenticatorConfig: redactie no access, requirement: REQUIRED, priority: 10}
+          - {authenticator: deny-access-authenticator, authenticatorConfig: redactie deny, requirement: REQUIRED, priority: 20}
     users:
       - username: service-account-yeetus-api
         serviceAccountClientId: yeetus-api
@@ -1273,11 +1369,17 @@ data:
         attributes: {description: [cats.yeetus.net admins]}
         clientRoles:
           cats: [access, admin]
-      # GlobalNews's editors. For now this opens the preview only.
+      # GlobalNews's editors: the preview, and the panel to work in. Who also
+      # changes the rules is in globalnews-admins as well.
       - name: globalnews
         attributes: {description: [GlobalNews editors]}
         clientRoles:
           redactie-site: [access]
+          redactie: [access, redactor]
+      - name: globalnews-admins
+        attributes: {description: [GlobalNews admins]}
+        clientRoles:
+          redactie: [access, redactor, admin]
     # An EC P-256 signing key, added 2026-11-30, switched off 2026-12-03:
     # P-256 may be weaker than thought (plan-crypto-sweep.md, K1), and apps
     # that trust any published key would accept tokens signed with it.

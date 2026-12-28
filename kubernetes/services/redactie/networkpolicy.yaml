@@ -80,6 +80,50 @@ spec:
         - protocol: TCP
           port: 443
 ---
+# The panel: Traefik brings people, the nodes probe it. Out: DNS, its database,
+# and HTTPS to Keycloak at auth.yeetus.net.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: panel
+  namespace: redactie
+spec:
+  podSelector:
+    matchLabels: {app.kubernetes.io/name: panel}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: kube-system}}
+          podSelector: {matchLabels: {app.kubernetes.io/name: traefik}}
+        - ipBlock: {cidr: 10.42.0.0/32}  # fuji
+        - ipBlock: {cidr: 10.42.0.1/32}
+        - ipBlock: {cidr: 10.42.1.0/32}  # thinkcentre
+        - ipBlock: {cidr: 10.42.1.1/32}
+        - ipBlock: {cidr: 10.42.2.0/32}  # mixi
+        - ipBlock: {cidr: 10.42.2.1/32}
+        - ipBlock: {cidr: 10.42.3.0/32}  # minima-vm
+        - ipBlock: {cidr: 10.42.3.1/32}
+        - ipBlock: {cidr: 10.42.4.0/32}  # edge
+        - ipBlock: {cidr: 10.42.4.1/32}
+        - ipBlock: {cidr: 10.42.5.0/32}  # dell
+        - ipBlock: {cidr: 10.42.5.1/32}
+      ports:
+        - {protocol: TCP, port: 8080}
+        - {protocol: TCP, port: 9090}
+  egress:
+    - to:
+        - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: kube-system}}
+          podSelector: {matchLabels: {k8s-app: kube-dns}}
+      ports:
+        - {protocol: UDP, port: 53}
+        - {protocol: TCP, port: 53}
+    - to:
+        - podSelector: {matchLabels: {cnpg.io/cluster: redactie-db}}
+      ports:
+        - {protocol: TCP, port: 5432}
+    - ports:
+        - {protocol: TCP, port: 443}
+---
 # The worker: DNS, its database and the forwarder. No internet of its own, so
 # no feed request can leave from a home address, and nothing else in the
 # cluster, the mesh or the home networks.
@@ -185,6 +229,7 @@ spec:
   ingress:
     - from:
         - podSelector: {matchLabels: {app.kubernetes.io/name: worker}}
+        - podSelector: {matchLabels: {app.kubernetes.io/name: panel}}
         - podSelector: {matchLabels: {app.kubernetes.io/name: db-dump}}
         - podSelector: {matchLabels: {app.kubernetes.io/name: pairs}}
       ports:

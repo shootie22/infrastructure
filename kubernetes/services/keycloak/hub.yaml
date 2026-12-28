@@ -22,6 +22,7 @@ keep:
 - namespace.yaml
 - networkpolicy.yaml
 - realms.yaml
+- redactie-client.sops.yaml
 - redactie-site-client.sops.yaml
 - secret.sops.yaml
 - yeetus-api-db.yaml

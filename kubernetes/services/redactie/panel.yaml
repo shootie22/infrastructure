@@ -1,0 +1,87 @@
+# redactie.yeetus.net: where the editors work (globalnews/website, role
+# "panel"): the queue, reviews, the editor, sources and rules. It signs people
+# in itself, through the client "redactie" in network-yeetus, and refuses
+# anybody whose sign-in had no second factor. Its database login can write as
+# a person, which the worker's and the site's can't.
+#
+# Fast lane like the site: :main, restarted by updater.yaml. The worker brings
+# the tables and this login's rights up to date when it starts (worker.yaml).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: panel
+  namespace: redactie
+spec:
+  replicas: 1
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: {maxSurge: 1, maxUnavailable: 0}
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: panel
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: panel
+    spec:
+      priorityClassName: background
+      automountServiceAccountToken: false
+      imagePullSecrets:
+        - name: redactie-registry
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - {key: kubernetes.io/hostname, operator: In, values: [fuji, thinkcentre]}
+      tolerations:
+        - {key: node.kubernetes.io/unreachable, operator: Exists, effect: NoExecute, tolerationSeconds: 30}
+        - {key: node.kubernetes.io/not-ready, operator: Exists, effect: NoExecute, tolerationSeconds: 30}
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: panel
+          image: git.radunenu.com/globalnews/website:main
+          imagePullPolicy: Always
+          args: ["panel"]
+          env:
+            - name: PANEL_PASSWORD
+              valueFrom:
+                secretKeyRef: {name: redactie-panel-db, key: password}
+            - name: GN_DATABASE_URL
+              value: postgres://globalnews_panel:$(PANEL_PASSWORD)@redactie-db-rw:5432/globalnews?sslmode=verify-full&sslrootcert=/db-ca/ca.crt
+            - {name: GN_PANEL_URL, value: "https://redactie.yeetus.net"}
+            - {name: GN_PANEL_ISSUER, value: "https://auth.yeetus.net/realms/network-yeetus"}
+            - {name: GN_PANEL_CLIENT, value: redactie}
+            - {name: GN_PANEL_LEVEL, value: "2"}  # the "acr" of a sign-in with a second factor
+            - name: GN_PANEL_SECRET
+              valueFrom:
+                secretKeyRef: {name: redactie-panel-oidc, key: secret}
+          ports:
+            - {name: http, containerPort: 8080}
+            - {name: internal, containerPort: 9090}
+          readinessProbe:
+            httpGet: {path: /healthz, port: internal}
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: {path: /healthz, port: internal}
+            periodSeconds: 30
+          volumeMounts:
+            - {name: db-ca, mountPath: /db-ca, readOnly: true}
+          resources:
+            requests: {cpu: 10m, memory: 48Mi}
+            limits: {memory: 192Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+      volumes:
+        - name: db-ca
+          secret:
+            secretName: redactie-db-ca
+            items: [{key: ca.crt, path: ca.crt}]
