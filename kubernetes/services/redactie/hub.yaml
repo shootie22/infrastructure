@@ -19,6 +19,7 @@ keep:
 - registry-secret.sops.yaml
 - secret.sops.yaml
 - service.yaml
+- site-db-secret.sops.yaml
 - updater.yaml
 - worker-secrets.sops.yaml
 - worker.yaml

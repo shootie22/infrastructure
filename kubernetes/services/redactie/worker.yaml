@@ -69,6 +69,8 @@ spec:
               value: globalnews_worker
             - name: GN_PANEL_ROLE
               value: globalnews_panel
+            - name: GN_WEB_ROLE
+              value: globalnews_web
           volumeMounts: &ca
             - {name: db-ca, mountPath: /db-ca, readOnly: true}
           resources: &small

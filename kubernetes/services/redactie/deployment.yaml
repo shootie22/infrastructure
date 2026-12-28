@@ -1,6 +1,8 @@
 # The GlobalNews site as a preview (globalnews/website, role "web"). For now
-# it shows nine sample stories built into the image and a switch between the
-# logos and the two looks; it has no database and no secrets.
+# it shows sample stories built into the image, and a switch ("Variante") for
+# whatever isn't decided yet, also between the samples and what the AI wrote and
+# somebody published. Its database login can read published stories and drop in
+# complaints, nothing else.
 #
 # It must never face the internet without the login (ingress.yaml): it's a
 # news site that isn't launched. The live site is services/globalnews.
@@ -52,7 +54,12 @@ spec:
           args: ["web"]
           env:
             - {name: GN_PREVIEW, value: "yes"}  # the logo and look switch
-            - {name: GN_SAMPLES, value: "yes"}  # the built-in stories
+            - {name: GN_SAMPLES, value: "yes"}  # the built-in stories, beside the real ones
+            - name: SITE_PASSWORD
+              valueFrom:
+                secretKeyRef: {name: redactie-site-db, key: password}
+            - name: GN_DATABASE_URL
+              value: postgres://globalnews_web:$(SITE_PASSWORD)@redactie-db-rw:5432/globalnews?sslmode=verify-full&sslrootcert=/db-ca/ca.crt
             - {name: GN_BASE_URL, value: "https://redactie-site.yeetus.net"}  # for feeds and markup
           ports:
             - {name: http, containerPort: 8080}
@@ -71,3 +78,10 @@ spec:
             readOnlyRootFilesystem: true
             capabilities:
               drop: ["ALL"]
+          volumeMounts:
+            - {name: db-ca, mountPath: /db-ca, readOnly: true}
+      volumes:
+        - name: db-ca
+          secret:
+            secretName: redactie-db-ca
+            items: [{key: ca.crt, path: ca.crt}]
