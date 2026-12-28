@@ -351,6 +351,12 @@ locals {
       content = "beacon.radunenu.com"
       proxied = true
     }
+    # Its editors' panel, with a login of its own (panel.yaml, there).
+    "yeetus.net/redactie/CNAME" = {
+      zone    = "yeetus.net", name = "redactie", type = "CNAME"
+      content = "beacon.radunenu.com"
+      proxied = true
+    }
     # The game library, GameVault (kubernetes/services/gamevault). DNS only,
     # straight to RO's front door: whole games through Cloudflare's proxy
     # break its terms. Not beacon, which is proxied itself.
