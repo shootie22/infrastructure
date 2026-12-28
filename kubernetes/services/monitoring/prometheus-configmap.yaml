@@ -1459,3 +1459,62 @@ data:
           - record: synapse_federation_transaction_queue_pending
             labels: {type: PDU}
             expr: synapse_federation_transaction_queue_pending_pdus + 0
+  # GlobalNews's worker (redactie/worker.yaml) counts these itself. What to do
+  # about each is in globalnews/website, docs/runbooks.md.
+  globalnews.rules: |
+    groups:
+      - name: globalnews
+        rules:
+          - alert: GlobalNewsNothingComesIn
+            expr: time() - globalnews_last_item_timestamp_seconds > 3600
+            for: 15m
+            labels:
+              severity: warning
+            annotations:
+              summary: GlobalNews hasn't received an article for over an hour
+              description: "Hundreds of feeds are read every hour, so all of them being quiet means the worker or the forwarder on the edge is stuck: kubectl -n redactie logs deployment/worker --tail=50, then deployment/egress."
+          - alert: GlobalNewsFeedsFailing
+            expr: globalnews_feeds{state="failing"} / ignoring (state) sum without (state) (globalnews_feeds) > 0.4
+            for: 2h
+            labels:
+              severity: warning
+            annotations:
+              summary: "{{ $value | humanizePercentage }} of GlobalNews's feeds fail"
+              description: "Usually the forwarder or its address being refused. kubectl -n redactie exec deployment/worker -c worker -- /globalnews report lists the reasons."
+          # Other outlets' words may stay 72 hours at most: a promise in our
+          # privacy text, not only housekeeping.
+          - alert: GlobalNewsTextsNotDeleted
+            expr: globalnews_texts_overdue > 0
+            for: 1h
+            labels:
+              severity: critical
+            annotations:
+              summary: "{{ $value }} article texts are still in GlobalNews's database past their 72 hours"
+              description: "The worker deletes them every 15 seconds. If it runs and they stay, stop the feeds and look at its log for \"deleting texts\"."
+          - alert: GlobalNewsDatabaseBig
+            expr: globalnews_database_bytes > 3e9
+            for: 1h
+            labels:
+              severity: warning
+            annotations:
+              summary: "GlobalNews's database is {{ $value | humanize1024 }}B"
+              description: "Under 1 GB is normal. A source may be flooding it: globalnews_sources_flooding, and the report command above."
+          - alert: GlobalNewsStoryStuck
+            expr: globalnews_chosen_oldest_seconds > 4 * 3600
+            for: 15m
+            labels:
+              severity: warning
+            annotations:
+              summary: A GlobalNews story has waited over 4 hours to be written
+              description: "The M4 is building, switched off, or its Ollama doesn't answer. A long build is no fault: stories wait for those. kubectl -n redactie logs deployment/worker --tail=50 says which."
+          - alert: GlobalNewsNoNewStory
+            expr: |
+              globalnews_publishing == 1
+              and time() - globalnews_last_published_timestamp_seconds > 6 * 3600
+              and on () hour() >= 12 < 20
+            for: 15m
+            labels:
+              severity: warning
+            annotations:
+              summary: GlobalNews hasn't published anything for over 6 hours
+              description: Publishing is on and it's daytime. Either nothing passes the checks, or writing is stuck (see the other alerts).

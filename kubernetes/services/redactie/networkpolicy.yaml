@@ -138,6 +138,7 @@ spec:
   policyTypes: [Ingress, Egress]
   ingress:
     - from:
+        - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: monitoring}}
         - ipBlock: {cidr: 10.42.0.0/32}  # fuji
         - ipBlock: {cidr: 10.42.0.1/32}
         - ipBlock: {cidr: 10.42.1.0/32}  # thinkcentre
@@ -167,6 +168,14 @@ spec:
         - podSelector: {matchLabels: {app.kubernetes.io/name: egress}}
       ports:
         - {protocol: TCP, port: 3128}
+    - to:
+        - podSelector: {matchLabels: {app.kubernetes.io/name: cigate}}
+      ports:
+        - {protocol: TCP, port: 8080}
+    - to:
+        - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: ollama}}
+      ports:
+        - {protocol: TCP, port: 11434}
 ---
 # The forwarder: only the worker may ask it, and it may only reach public
 # addresses. It checks each address itself too, after resolving the name.

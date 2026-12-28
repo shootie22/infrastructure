@@ -1,9 +1,13 @@
 # The worker (globalnews/website, role "worker"): asks each feed when it's
-# due, keeps the headlines, and deletes the texts within 72 hours. It
-# publishes nothing.
+# due, keeps the headlines, and deletes the texts within 72 hours. Then it
+# finds the articles about one event (a small model on the M1), chooses which
+# events are worth telling, and has them written (a model on the M4). Both
+# only run while the CI gate says the Mac is free (cigate.yaml), and only the
+# exact models named below. Stories wait until somebody turns publishing on
+# (docs/runbooks.md in globalnews/website).
 #
-# It can only reach its database and the forwarder on the edge (egress.yaml,
-# networkpolicy.yaml). With the forwarder down, fetching waits: no feed
+# It can only reach its database, the gate, the two Ollamas and the forwarder
+# on the edge (egress.yaml, networkpolicy.yaml). With the forwarder down, fetching waits: no feed
 # request ever leaves from a home address.
 #
 # Before it starts, three steps with the database owner's login: bring the
@@ -26,6 +30,9 @@ spec:
     metadata:
       labels:
         app.kubernetes.io/name: worker
+      annotations:
+        monitoring.radunenu.com/scrape: "true"
+        monitoring.radunenu.com/port: "9090"
     spec:
       priorityClassName: background
       automountServiceAccountToken: false
@@ -104,6 +111,18 @@ spec:
                 secretKeyRef: {name: redactie-egress, key: token}
             - name: GN_EGRESS_URL
               value: http://worker:$(EGRESS_TOKEN)@egress:3128
+            - {name: GN_GATE_URL, value: "http://cigate"}
+            - name: GN_GATE_TOKEN
+              valueFrom:
+                secretKeyRef: {name: redactie-cigate, key: token}
+            # name@digest: another model under the same name is refused. The
+            # digests are those `ollama list` showed on 27 December 2026.
+            - {name: GN_EMBED, value: "bge-m3:567m@sha256:7907646426070047a77226ac3e684fbbe8410524f7b4a74d02837e43f2146bab"}
+            - {name: GN_EMBED_MACHINE, value: m1}
+            - {name: GN_EMBED_URL, value: "http://ollama-mixi.ollama.svc.cluster.local:11434"}
+            - {name: GN_MODEL, value: "gemma4:e4b-it-qat@sha256:ee665637121887cf3befff38abbb1be4ee117c7db867d97a67e29049ecd7e15f"}
+            - {name: GN_MODEL_MACHINE, value: m4}
+            - {name: GN_MODEL_URL, value: "http://ollama-minima.ollama.svc.cluster.local:11434"}
           ports:
             - {name: internal, containerPort: 9090}
           readinessProbe:
