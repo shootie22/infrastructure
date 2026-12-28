@@ -61,6 +61,15 @@ spec:
             - name: GN_PANEL_SECRET
               valueFrom:
                 secretKeyRef: {name: redactie-panel-oidc, key: secret}
+            # Every version of a prompt goes into globalnews/llm-prompts too.
+            # Optional: without the secret the panel works and git gets nothing
+            # (scripts/create-redactie-prompts-secret.sh).
+            - name: GN_PROMPTS_REPO
+              valueFrom:
+                secretKeyRef: {name: redactie-prompts, key: repo, optional: true}
+            - name: GN_PROMPTS_TOKEN
+              valueFrom:
+                secretKeyRef: {name: redactie-prompts, key: token, optional: true}
           ports:
             - {name: http, containerPort: 8080}
             - {name: internal, containerPort: 9090}
