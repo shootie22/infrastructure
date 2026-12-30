@@ -1,0 +1,19 @@
+# A message that was read and forgotten, and one that was settled.
+rule_files: [globalnews.rules]
+evaluation_interval: 5m
+tests:
+  - name: read on the first day and left lying
+    interval: 5m
+    input_series:
+      - {series: 'x_complaints_unsettled', values: "0x20 1x100"}
+      - {series: 'x_complaints_late', values: "0x120"}
+    promql_expr_test:
+      - {expr: 'count(ALERTS{alertname="RedactieMessageUnsettled", alertstate="firing"})', eval_time: 2h, exp_samples: []}
+      - {expr: 'count(ALERTS{alertname="RedactieMessageUnsettled", alertstate="firing"})', eval_time: 3h, exp_samples: [{value: 1}]}
+
+  - name: everything is settled
+    interval: 5m
+    input_series:
+      - {series: 'x_complaints_unsettled', values: "0x120"}
+    promql_expr_test:
+      - {expr: 'count(ALERTS{alertname="RedactieMessageUnsettled"})', eval_time: 9h, exp_samples: []}
