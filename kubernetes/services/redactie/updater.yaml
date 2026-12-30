@@ -86,7 +86,9 @@ spec:
 
                   echo "registry main: $latest"
                   failed=0
-                  for app in site cigate egress worker panel; do
+                  # The worker first: it brings the tables up to date, and the others may
+                  # need what is new in them. If it doesn't start, they stay as they are.
+                  for app in worker site cigate egress panel; do
                     running=$(kubectl get pods -l app.kubernetes.io/name=$app \
                       -o jsonpath='{range .items[*]}{.status.containerStatuses[0].imageID}{"\n"}{end}' \
                       | sed -n 's/.*@//p' | sort -u)
@@ -94,7 +96,7 @@ spec:
                     if [ -z "$running" ] || [ "$running" = "$latest" ]; then continue; fi
                     echo "$app: new build, restarting"
                     kubectl rollout restart deployment/$app
-                    kubectl rollout status deployment/$app --timeout=2m || failed=1
+                    kubectl rollout status deployment/$app --timeout=2m || { failed=1; [ "$app" != worker ] || break; }
                   done
                   exit $failed
               resources:
