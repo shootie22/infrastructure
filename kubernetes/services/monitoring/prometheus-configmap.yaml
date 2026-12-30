@@ -1566,3 +1566,24 @@ data:
             annotations:
               summary: "GlobalNews: the {{ $labels.what }} are {{ $value | humanizeDuration }} old"
               description: "The worker's log says why: kubectl -n redactie logs deployment/worker -c worker | grep 'weather and rates'. The source may have moved: NOAA for weather, the ECB for rates, the World Bank for figures."
+          # Everything above comes from the worker. The site counts its own answers, since
+          # /healthz stays "ok" when it alone has lost its database.
+          - alert: RedactieSiteNoDatabase
+            expr: site_database_up == 0
+            for: 10m
+            labels:
+              severity: warning
+            annotations:
+              summary: "{{ $labels.pod }} can't reach its database"
+              description: "Readers get the front page and what Cloudflare keeps, everything else is an error. If the worker is quiet too, look at the database first: kubectl -n redactie get cluster redactie-db. If not, kubectl -n redactie logs deployment/site --tail=50."
+          - alert: RedactieSiteFails
+            expr: |
+              increase(site_answers_total{how="failed"}[15m]) > 20
+              and ignoring (how) increase(site_answers_total{how="failed"}[15m])
+                > ignoring (how) 0.05 * increase(site_answers_total{how="all"}[15m])
+            for: 5m
+            labels:
+              severity: warning
+            annotations:
+              summary: "{{ $labels.pod }} answered {{ $value | humanize }} requests with an error in 15 minutes"
+              description: "More than one in twenty. The reason is in its log: kubectl -n redactie logs deployment/site --tail=50."

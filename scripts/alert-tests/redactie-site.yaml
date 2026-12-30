@@ -1,0 +1,37 @@
+# When the site says that it fails, and when it doesn't.
+rule_files: [globalnews.rules]
+evaluation_interval: 1m
+tests:
+  - name: a few errors among many answers, and a database that was away for a moment
+    interval: 1m
+    input_series:
+      - {series: 'site_answers_total{how="all", pod="site-1"}', values: "0+100x120"}
+      - {series: 'site_answers_total{how="failed", pod="site-1"}', values: "0+2x120"}
+      - {series: 'site_database_up{pod="site-1"}', values: "1x30 0x5 1x85"}
+    promql_expr_test:
+      - {expr: 'count(ALERTS{alertname=~"RedactieSite.*", alertstate="firing"})', eval_time: 40m, exp_samples: []}
+      - {expr: 'count(ALERTS{alertname=~"RedactieSite.*", alertstate="firing"})', eval_time: 2h, exp_samples: []}
+
+  - name: one copy has lost its database, the other hasn't
+    interval: 1m
+    input_series:
+      - {series: 'site_answers_total{how="all", pod="site-1"}', values: "0+10x120"}
+      - {series: 'site_answers_total{how="failed", pod="site-1"}', values: "0x30 0+8x90"}
+      - {series: 'site_database_up{pod="site-1"}', values: "1x30 0x90"}
+      - {series: 'site_answers_total{how="all", pod="site-2"}', values: "0+10x120"}
+      - {series: 'site_answers_total{how="failed", pod="site-2"}', values: "0x120"}
+      - {series: 'site_database_up{pod="site-2"}', values: "1x120"}
+    promql_expr_test:
+      - {expr: 'count(ALERTS{alertname="RedactieSiteNoDatabase", alertstate="firing"})', eval_time: 38m, exp_samples: []}
+      - {expr: 'count(ALERTS{alertname="RedactieSiteNoDatabase", alertstate="firing", pod="site-1"})', eval_time: 45m, exp_samples: [{value: 1}]}
+      - {expr: 'count(ALERTS{alertname="RedactieSiteFails", alertstate="firing", pod="site-1"})', eval_time: 1h, exp_samples: [{value: 1}]}
+      - {expr: 'count(ALERTS{alertname=~"RedactieSite.*", pod="site-2"})', eval_time: 2h, exp_samples: []}
+
+  - name: nobody comes at night, and one page fails now and then
+    interval: 1m
+    input_series:
+      - {series: 'site_answers_total{how="all", pod="site-1"}', values: "0+1x120"}
+      - {series: 'site_answers_total{how="failed", pod="site-1"}', values: "0+1x120"}
+      - {series: 'site_database_up{pod="site-1"}', values: "1x120"}
+    promql_expr_test:
+      - {expr: 'count(ALERTS{alertname=~"RedactieSite.*"})', eval_time: 2h, exp_samples: []}
