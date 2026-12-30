@@ -51,7 +51,10 @@ Stop gathering: `kubectl -n redactie scale deployment/worker --replicas=0` works
 until the next sync; for longer, set `replicas: 0` in `worker.yaml`. Texts are
 still deleted on time, by the `redactie-forget-texts` job.
 
-Restore: `pg_restore --clean --if-exists -d globalnews redactie.dump`, then
-restart the worker.
+Restore: never over the running database. The dump is older than the last
+decisions, so it goes into a new database beside the old one, is put right
+there, and then the two swap names. The steps are in the program's own
+`docs/runbooks.md`, 6. Copy `redactie.dump` aside first: the next hourly dump
+overwrites it, even with an empty database.
 
 Who gets in: the `globalnews` list in `../keycloak/members.sops.yaml`.
