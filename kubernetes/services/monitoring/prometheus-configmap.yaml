@@ -1566,6 +1566,16 @@ data:
             annotations:
               summary: "GlobalNews: the {{ $labels.what }} are {{ $value | humanizeDuration }} old"
               description: "The worker's log says why: kubectl -n redactie logs deployment/worker -c worker | grep 'weather and rates'. The source may have moved: NOAA for weather, the ECB for rates, the World Bank for figures."
+          # Reading a message stops the alert for unread ones, so one that was opened
+          # and forgotten needs its own.
+          - alert: RedactieMessageUnsettled
+            expr: '{__name__=~".+_complaints_unsettled"} > 0'
+            for: 1h
+            labels:
+              severity: warning
+            annotations:
+              summary: "{{ $value }} message(s) from readers read but not settled in time"
+              description: "The page promises three days, a month for personal data: https://redactie.yeetus.net/sesizari"
           # Everything above comes from the worker. The site counts its own answers, since
           # /healthz stays "ok" when it alone has lost its database.
           - alert: RedactieSiteNoDatabase
