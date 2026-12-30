@@ -26,6 +26,9 @@ spec:
     metadata:
       labels:
         app.kubernetes.io/name: site
+      annotations:
+        monitoring.radunenu.com/scrape: "true"
+        monitoring.radunenu.com/port: "9090"
     spec:
       priorityClassName: background
       automountServiceAccountToken: false
