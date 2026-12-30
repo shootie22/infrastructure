@@ -30,6 +30,8 @@ spec:
   postgresql:
     parameters:
       hot_standby_feedback: "on"
+      # One question by any login could otherwise fill the disk with what it sorts.
+      temp_file_limit: "1GB"
   bootstrap:
     initdb:
       database: globalnews

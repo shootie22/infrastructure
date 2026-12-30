@@ -74,7 +74,8 @@ spec:
             periodSeconds: 30
           resources:
             requests: {cpu: 10m, memory: 32Mi}
-            limits: {memory: 128Mi}
+            # Tried with thousands of visitors: 128 was just enough, with nothing to spare.
+            limits: {memory: 256Mi}
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
