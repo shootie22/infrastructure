@@ -109,7 +109,7 @@ spec:
                   for i in $(seq 1 30); do pg_isready -q -h redactie-db-ro && break; sleep 2; done
                   host=redactie-db-ro
                   pg_isready -q -h $host || host=redactie-db-r
-                  pg_dump -h $host -U globalnews -d globalnews -Fc --exclude-table-data=item_texts --exclude-table-data=item_vectors --exclude-table-data=panel_sessions -f /backup/redactie.dump.tmp
+                  pg_dump -h $host -U globalnews -d globalnews -Fc --exclude-table-data=item_texts --exclude-table-data=item_vectors --exclude-table-data=lost_facts --exclude-table-data=panel_sessions -f /backup/redactie.dump.tmp
                   mv /backup/redactie.dump.tmp /backup/redactie.dump
               env:
                 - name: PGPASSWORD

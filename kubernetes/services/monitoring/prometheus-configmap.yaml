@@ -1576,6 +1576,24 @@ data:
             annotations:
               summary: "{{ $value }} message(s) from readers read but not settled in time"
               description: "The page promises three days, a month for personal data: https://redactie.yeetus.net/sesizari"
+          # A newer report says that something public is wrong. The page warns readers when
+          # enough speaks against it, and what is true only a person can say.
+          - alert: RedactieStoryContested
+            expr: '{__name__=~".+_stories_contested",readers="warned"} > 0'
+            for: 5m
+            labels:
+              severity: critical
+            annotations:
+              summary: "{{ $value }} public story(ies) contradicted, readers are warned"
+              description: "It stands first in the queue. Publish the new text, turn it down, or take the story back: https://redactie.yeetus.net/coada"
+          - alert: RedactieStoryContestedQuietly
+            expr: '{__name__=~".+_stories_contested",readers="unwarned"} > 0'
+            for: 1h
+            labels:
+              severity: warning
+            annotations:
+              summary: "{{ $value }} public story(ies) contradicted by one source"
+              description: "Too little to warn readers, so the page is as before. It stands first in the queue: https://redactie.yeetus.net/coada"
           # Everything above comes from the worker. The site counts its own answers, since
           # /healthz stays "ok" when it alone has lost its database.
           - alert: RedactieSiteNoDatabase

@@ -1,0 +1,29 @@
+# A public story that a newer report contradicts: at once when readers are warned,
+# within the hour when only the queue knows. Quiet while nothing counts it.
+rule_files: [globalnews.rules]
+evaluation_interval: 1m
+tests:
+  - name: readers are warned, then a person has decided
+    interval: 1m
+    input_series:
+      - {series: 'redactie_stories_contested{readers="warned"}', values: "0x59 1x59 0x60"}
+      - {series: 'redactie_stories_contested{readers="unwarned"}', values: "0x180"}
+    promql_expr_test:
+      - {expr: 'count(ALERTS{alertname="RedactieStoryContested", alertstate="firing"})', eval_time: 50m, exp_samples: []}
+      - {expr: 'count(ALERTS{alertname="RedactieStoryContested", alertstate="firing"})', eval_time: 70m, exp_samples: [{labels: '{}', value: 1}]}
+      - {expr: 'count(ALERTS{alertname="RedactieStoryContested"})', eval_time: 150m, exp_samples: []}
+      - {expr: 'count(ALERTS{alertname="RedactieStoryContestedQuietly"})', eval_time: 150m, exp_samples: []}
+  - name: one source denies it
+    interval: 1m
+    input_series:
+      - {series: 'redactie_stories_contested{readers="warned"}', values: "0x180"}
+      - {series: 'redactie_stories_contested{readers="unwarned"}', values: "2x180"}
+    promql_expr_test:
+      - {expr: 'count(ALERTS{alertname="RedactieStoryContestedQuietly", alertstate="firing"})', eval_time: 30m, exp_samples: []}
+      - {expr: 'count(ALERTS{alertname="RedactieStoryContestedQuietly", alertstate="firing"})', eval_time: 90m, exp_samples: [{labels: '{}', value: 1}]}
+      - {expr: 'count(ALERTS{alertname="RedactieStoryContested"})', eval_time: 90m, exp_samples: []}
+  - name: nothing counts it yet
+    interval: 1m
+    input_series: []
+    promql_expr_test:
+      - {expr: 'count(ALERTS{alertname=~"RedactieStoryContested.*"})', eval_time: 90m, exp_samples: []}
