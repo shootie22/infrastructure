@@ -745,9 +745,13 @@ data:
               description: The node has not reported Ready for at least ten minutes.
           # Up and Ready, but kubelet evicts pods and admits only critical
           # ones (2026-10-20: the thinkcentre's /home under 5% free, nearly
-          # every pod there evicted, Ready all along).
+          # every pod there evicted, Ready all along). Not for memory: kubelet
+          # evicts the least important pod, that frees it, and it's over in
+          # five minutes with nothing to do. Each time was a new page that
+          # acknowledging the last one didn't stop (minima, 88 in three days up
+          # to 2027-01-01). What stays down because of it has its own alerts.
           - alert: KubernetesNodeUnderPressure
-            expr: kube_node_status_condition{job="kube-state-metrics", condition=~"DiskPressure|MemoryPressure|PIDPressure", status="true"} == 1
+            expr: kube_node_status_condition{job="kube-state-metrics", condition=~"DiskPressure|PIDPressure", status="true"} == 1
             for: 2m
             labels:
               severity: critical
