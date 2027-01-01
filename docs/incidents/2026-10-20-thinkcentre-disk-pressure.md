@@ -36,7 +36,7 @@
 - **A node running a service refuses copies of it** (dotfiles): the old holder may still be up now, and its copy would land in the new holder's live folder. The receiving side refuses copies of a service that runs there, and the node taking over stops any copy already under way.
 - **Kubelet reclaims 2 GiB, not 10% of the disk** (dotfiles `k3s-eviction.nix`, every node): the biggest user goes, the rest stays.
 - **CI waits for room** (`ci-runner` dispatcher): a job pod starts on a node only if the disk holding its container layers keeps 10% free plus 35 GiB.
-- **Alerts**: `KubernetesNodeUnderPressure` (paging) for Disk/Memory/PID pressure; `NodeFilesystemCriticallyLow` (under 10%, paging) and `NodeFilesystemFillingUp` (under 20%) now cover `/home` (and `/srv/standby` for the warning).
+- **Alerts**: `KubernetesNodeUnderPressure` (paging) for Disk/Memory/PID pressure (not for memory anymore since 2027-01-01, [decisions.md](../ha/decisions.md)); `NodeFilesystemCriticallyLow` (under 10%, paging) and `NodeFilesystemFillingUp` (under 20%) now cover `/home` (and `/srv/standby` for the warning).
 - **node-exporter and Alloy are `system-node-critical`**: kubelet neither evicts them nor turns them away under pressure.
 
 ## Follow-ups

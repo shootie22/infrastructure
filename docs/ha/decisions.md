@@ -311,3 +311,9 @@ Also on the table: a separate `games-uploaders` group for library uploads (anoth
 The on-call agent (added 2026-10-29) explained every alert in `#oncall` on nuke.zip, but I ended up not reading its reports, and its Claude budget of $30 a month was used up anyway. Its service, its webhook from Alertmanager, its alerts and its runbook are gone, and `hub oncall` is out of infra-hub. The alert relay is untouched, so alerts arrive exactly as before. The `@oncall:nuke.zip` account and the room stay, as a record and in case it comes back; the code is in infra-hub's history up to 3f22112 and this repo's up to the commit before this entry.
 
 Also on the table: keeping it with only the local model (no cost, but still reports nobody reads) and scaling it to zero (leaves a service, a secret and alerts behind that look alive).
+
+## 2027-01-01: A node short of memory doesn't page
+
+`KubernetesNodeUnderPressure` only covers disk and PID pressure now. When a node is short of memory, kubelet evicts the least important pod and it's over in five minutes, so there's nothing for me to do, and each time was a new alert that acknowledging the last one didn't stop: 88 from minima in three days. They all came from Ollama there. llama-server keeps old prompts in memory, up to 8 GiB by default on a VM that has 7.8, so it grew until it was evicted and started over. It may keep 1 GiB now, and its container is limited to 3 GiB, so if it grows anyway only Ollama restarts. If a service stays down because of memory, the alerts for its pods still say so.
+
+Also on the table: paging only when it lasts half an hour (one more alert for something I don't act on), and a silence in Alertmanager (kept in an emptyDir, and only hides it).

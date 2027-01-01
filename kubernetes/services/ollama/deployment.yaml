@@ -49,15 +49,24 @@ spec:
             # The VM has 7.8 GiB (4.8 allocatable): keep one model resident and
             # serve one request at a time rather than risk memory pressure on
             # the node. The model and its context live in GPU memory on the
-            # Mac, outside the VM; what Ollama itself holds here (mostly
-            # llama-server's prompt cache, capped at about one context) peaked
-            # at 3.7 GiB. Its 1Gi request stays: what it really uses doesn't
-            # fit next to minima's other requests, so it's evicted first when
-            # the node runs short (11-17 to 11-19).
+            # Mac, outside the VM; what Ollama itself holds here is mostly
+            # llama-server's prompt cache (below). Its 1Gi request stays: what
+            # it really uses doesn't fit next to minima's other requests, so
+            # it's evicted first when the node runs short (11-17 to 11-19).
             - name: OLLAMA_MAX_LOADED_MODELS
               value: "1"
             - name: OLLAMA_NUM_PARALLEL
               value: "1"
+            # llama-server keeps old prompts in the VM's memory, up to 8 GiB by
+            # default. Qwen 3.5 takes about 200 MiB for each, so from 12-29 on
+            # Ollama grew to 3.6 GiB, was evicted and started over, every ten
+            # minutes on a busy evening. Ollama passes these on to it: 1 GiB of
+            # old prompts, and 8 checkpoints (50 MiB each) of the current one
+            # instead of 32.
+            - name: LLAMA_ARG_CACHE_RAM
+              value: "1024"
+            - name: LLAMA_ARG_CTX_CHECKPOINTS
+              value: "8"
           ports:
             - name: http
               containerPort: 11434
@@ -65,8 +74,10 @@ spec:
             requests:
               cpu: 500m
               memory: 1Gi
+            # Less than what's free on the node, so if it grows anyway only
+            # Ollama restarts and the node isn't short of memory.
             limits:
-              memory: 10Gi
+              memory: 3Gi
               devic.es/gpu: 1
           securityContext:
             allowPrivilegeEscalation: false

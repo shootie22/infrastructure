@@ -1,0 +1,18 @@
+# A node short of disk pages, one short of memory doesn't.
+rule_files: [platform.rules]
+evaluation_interval: 1m
+tests:
+  - name: memory comes and goes, or stays short
+    interval: 1m
+    input_series:
+      - {series: 'kube_node_status_condition{job="kube-state-metrics", node="a", condition="MemoryPressure", status="true"}', values: "0x5 1x5 0x5 1x45"}
+    promql_expr_test:
+      - {expr: 'count(ALERTS{alertname="KubernetesNodeUnderPressure"})', eval_time: 9m, exp_samples: []}
+      - {expr: 'count(ALERTS{alertname="KubernetesNodeUnderPressure"})', eval_time: 1h, exp_samples: []}
+
+  - name: the disk is full
+    interval: 1m
+    input_series:
+      - {series: 'kube_node_status_condition{job="kube-state-metrics", node="a", condition="DiskPressure", status="true"}', values: "0x5 1x55"}
+    promql_expr_test:
+      - {expr: 'count(ALERTS{alertname="KubernetesNodeUnderPressure", alertstate="firing", node="a", page="true"})', eval_time: 10m, exp_samples: [{value: 1}]}
