@@ -62,7 +62,7 @@ spec:
               mountPath: /server
       containers:
         - name: minecraft
-          image: git.radunenu.com/radu/spigotmc-docker:server-v0.0.9@sha256:dc3ed3ac0e385c24437eec7664edfdf79ab72fff14d0b967edf83c126ce94e10
+          image: git.radunenu.com/radu/spigotmc-docker:server-v0.0.9@sha256:66e101b14a6c6b2272be8d90faa99707b7f2f0f6423bbeb341c222dc106ef50d
           stdin: true
           tty: true
           envFrom:
@@ -175,7 +175,7 @@ spec:
         - {key: node.kubernetes.io/not-ready, operator: Exists, effect: NoExecute, tolerationSeconds: 30}
       containers:
         - name: sftp
-          image: atmoz/sftp:alpine@sha256:c5fb9e4beb8b7054a4c0b65c5e11df47cc20da95ad6002e88aecff62bab06372
+          image: atmoz/sftp:alpine@sha256:e55327f18736f2d46bd839030dfa7353256d24b8da1b6c86ccac11fa45977f2f
           args:
             - "$(SFTP_USERNAME):$(SFTP_PASSWORD):1000"
           envFrom:
