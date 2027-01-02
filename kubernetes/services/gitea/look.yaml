@@ -84,7 +84,7 @@ spec:
         # Copies the files (the image's install.sh) and leaves
         # /done/restart when Gitea has to restart.
         - name: copy
-          image: git.radunenu.com/radu/yeetus-gitea:main@sha256:91a84c18be0b825b0def2545866cad47bdf59d2856a722f07030f0a2696df619
+          image: git.radunenu.com/radu/yeetus-gitea:main@sha256:d2cba702b4ca713683b4bb8dcdda9ea922df5dc0be1ac021a033a11a95c7b209
           volumeMounts:
             - {name: custom, mountPath: /custom}
             - {name: done, mountPath: /done}
