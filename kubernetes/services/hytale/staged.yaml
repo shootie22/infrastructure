@@ -37,7 +37,7 @@ spec:
       terminationGracePeriodSeconds: 30
       containers:
         - name: hytale
-          image: indifferentbroccoli/hytale-server-docker:v1.0.6@sha256:01eb2f5807312119dd044476bd5132a5d0c0b73397392f7f91c143acd05f23ea
+          image: indifferentbroccoli/hytale-server-docker:v1.0.7@sha256:4cd2aa30a5619a7f294ac0aeab4bfec8a5529af59db7a1bcd9c3ef065863a14a
           stdin: true
           tty: true
           env:
